@@ -11,7 +11,7 @@ pdf:
 	pdflatex -interaction=nonstopmode -halt-on-error main.tex
 	pdflatex -interaction=nonstopmode -halt-on-error main.tex
 	cp main.pdf ChronoTube-4D.pdf
-	rm -f main.pdf main.aux main.blg main.log main.out
+	rm -f main.pdf main.aux main.blg main.brf main.log main.out
 
 clean:
-	rm -f main.pdf main.aux main.blg main.log main.out main.synctex.gz
+	rm -f main.pdf main.aux main.blg main.brf main.log main.out main.synctex.gz

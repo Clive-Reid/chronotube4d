@@ -1,7 +1,8 @@
 # ChronoTube-4D: Ray Localization and Pre-Selection Ranking for Sparse Multi-Camera 3D Detection
 
-**Xiehe Huang, Jian Qin, Feng Ding, Donghao Zhang, Shan Tian**  
-DeepWay
+**Xiehe Huang, Jian Qin\*, Feng Ding, Donghao Zhang, Shan Tian**  
+DeepWay  
+\*Corresponding author (`qinjian@deepway.ai`)
 
 - **Paper PDF (Main Paper + Supplementary Material):** [`docs/paper/ChronoTube-4D.pdf`](docs/paper/ChronoTube-4D.pdf)
 - **LaTeX Source:** [`docs/paper/`](docs/paper/)

@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *.aux
 *.blg
+*.brf
 *.fdb_latexmk
 *.fls
 *.log
