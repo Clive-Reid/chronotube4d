@@ -1,0 +1,209 @@
+\begin{thebibliography}{40}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Bardes et~al.(2022)Bardes, Ponce, and LeCun]{bardes2022vicreg}
+Adrien Bardes, Jean Ponce, and Yann LeCun.
+\newblock {VICReg}: Variance-invariance-covariance regularization for self-supervised learning.
+\newblock In \emph{Int. Conf. Learn. Represent.}, 2022.
+
+\bibitem[Caesar et~al.(2020)Caesar, Bankiti, Lang, Vora, Liong, Xu, Krishnan, Pan, Baldan, and Beijbom]{caesar2020nuscenes}
+Holger Caesar, Varun Bankiti, Alex~H. Lang, Sourabh Vora, Venice~Erin Liong, Qiang Xu, Anush Krishnan, Yu Pan, Giancarlo Baldan, and Oscar Beijbom.
+\newblock {nuScenes}: A multimodal dataset for autonomous driving.
+\newblock In \emph{IEEE/CVF Conf. Comput. Vis. Pattern Recog.}, 2020.
+
+\bibitem[Chu et~al.(2024)Chu, Deng, You, Duan, Li, and Zhang]{chu2024rayformer}
+Xiaomeng Chu, Jiajun Deng, Guoliang You, Yifan Duan, Yao Li, and Yanyong Zhang.
+\newblock {RayFormer}: Improving query-based multi-camera {3D} object detection via ray-centric strategies.
+\newblock In \emph{ACM International Conference on Multimedia}, 2024.
+
+\bibitem[Ding et~al.(2024{\natexlab{a}})Ding, Schneider, Cordts, and Gall]{ding2024adatrack}
+Shuxiao Ding, Lukas Schneider, Marius Cordts, and Juergen Gall.
+\newblock {ADA-Track}: End-to-end multi-camera {3D} multi-object tracking with alternating detection and association.
+\newblock In \emph{IEEE/CVF Conf. Comput. Vis. Pattern Recog.}, 2024{\natexlab{a}}.
+
+\bibitem[Ding et~al.(2024{\natexlab{b}})Ding, Schneider, Cordts, and Gall]{ding2024adatrackplus}
+Shuxiao Ding, Lukas Schneider, Marius Cordts, and Juergen Gall.
+\newblock {ADA-Track++}: End-to-end multi-camera {3D} multi-object tracking with alternating detection and association.
+\newblock \emph{arXiv preprint arXiv:2405.08909v2}, 2024{\natexlab{b}}.
+
+\bibitem[Dosovitskiy et~al.(2021)Dosovitskiy, Beyer, Kolesnikov, Weissenborn, Zhai, Unterthiner, Dehghani, Minderer, Heigold, Gelly, Uszkoreit, and Houlsby]{dosovitskiy2021vit}
+Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov, Dirk Weissenborn, Xiaohua Zhai, Thomas Unterthiner, Mostafa Dehghani, Matthias Minderer, Georg Heigold, Sylvain Gelly, Jakob Uszkoreit, and Neil Houlsby.
+\newblock An image is worth 16x16 words: Transformers for image recognition at scale.
+\newblock In \emph{Int. Conf. Learn. Represent.}, 2021.
+
+\bibitem[Ghilotti et~al.(2026)Ghilotti, Palladin, Brucker, Sigal, Bijelic, and Heide]{ghilotti2026truckdrive}
+Filippo Ghilotti, Edoardo Palladin, Samuel Brucker, Adam Sigal, Mario Bijelic, and Felix Heide.
+\newblock {TruckDrive}: Long-range autonomous highway driving dataset.
+\newblock In \emph{IEEE/CVF Conf. Comput. Vis. Pattern Recog.}, 2026.
+
+\bibitem[Hu et~al.(2018)Hu, Gu, Zhang, Dai, and Wei]{hu2018relation}
+Han Hu, Jiayuan Gu, Zheng Zhang, Jifeng Dai, and Yichen Wei.
+\newblock Relation networks for object detection.
+\newblock In \emph{IEEE/CVF Conf. Comput. Vis. Pattern Recog.}, 2018.
+
+\bibitem[Huang et~al.(2024)Huang, Zheng, Zhang, Zhou, and Lu]{huang2024gaussianformer}
+Yuanhui Huang, Wenzhao Zheng, Yunpeng Zhang, Jie Zhou, and Jiwen Lu.
+\newblock {GaussianFormer}: Scene as {Gaussians} for vision-based {3D} semantic occupancy prediction.
+\newblock In \emph{Eur. Conf. Comput. Vis.}, 2024.
+
+\bibitem[Izmailov et~al.(2018)Izmailov, Podoprikhin, Garipov, Vetrov, and Wilson]{izmailov2018swa}
+Pavel Izmailov, Dmitrii Podoprikhin, Timur Garipov, Dmitry Vetrov, and Andrew~Gordon Wilson.
+\newblock Averaging weights leads to wider optima and better generalization.
+\newblock In \emph{Conference on Uncertainty in Artificial Intelligence}, pages 875--884, 2018.
+
+\bibitem[Ji et~al.(2024)Ji, Liang, and Cheng]{ji2024qaf2d}
+Haoxuanye Ji, Pengpeng Liang, and Erkang Cheng.
+\newblock Enhancing {3D} object detection with {2D} detection-guided query anchors.
+\newblock In \emph{IEEE/CVF Conf. Comput. Vis. Pattern Recog.}, 2024.
+
+\bibitem[Jiang et~al.(2024)Jiang, Li, Liu, Wang, Jia, Wang, Han, and Zhang]{jiang2024far3d}
+Xiaohui Jiang, Shuailin Li, Yingfei Liu, Shihao Wang, Fan Jia, Tiancai Wang, Lijin Han, and Xiangyu Zhang.
+\newblock {Far3D}: Expanding the horizon for surround-view {3D} object detection.
+\newblock In \emph{AAAI Conf. Artif. Intell.}, 2024.
+
+\bibitem[Jocher et~al.(2026)Jocher, Qiu, Liu, Lyu, Akyon, and Kalfaoglu]{jocher2026yolo}
+Glenn Jocher, Jing Qiu, Mengyu Liu, Shuai Lyu, Fatih~Cagatay Akyon, and Muhammet~Esat Kalfaoglu.
+\newblock {Ultralytics YOLO26}: Unified real-time end-to-end vision models.
+\newblock \emph{arXiv preprint arXiv:2606.03748}, 2026.
+
+\bibitem[Kerbl et~al.(2023)Kerbl, Kopanas, Leimk{\"u}hler, and Drettakis]{kerbl20233dgs}
+Bernhard Kerbl, Georgios Kopanas, Thomas Leimk{\"u}hler, and George Drettakis.
+\newblock {3D} gaussian splatting for real-time radiance field rendering.
+\newblock \emph{ACM Trans. Graph.}, 42\penalty0 (4), 2023.
+
+\bibitem[Li et~al.(2020)Li, Wang, Wu, Chen, Hu, Li, Tang, and Yang]{li2020gfl}
+Xiang Li, Wenhai Wang, Lijun Wu, Shuo Chen, Xiaolin Hu, Jun Li, Jinhui Tang, and Jian Yang.
+\newblock Generalized focal loss: Learning qualified and distributed bounding boxes for dense object detection.
+\newblock In \emph{Adv. Neural Inform. Process. Syst.}, 2020.
+
+\bibitem[Li et~al.(2025)Li, Fan, He, Wang, Chen, Zhang, and Tan]{li2025law}
+Yingyan Li, Lue Fan, Jiawei He, Yuqi Wang, Yuntao Chen, Zhaoxiang Zhang, and Tieniu Tan.
+\newblock Enhancing end-to-end autonomous driving with latent world model.
+\newblock In \emph{Int. Conf. Learn. Represent.}, 2025.
+
+\bibitem[Li et~al.(2022)Li, Wang, Li, Xie, Sima, Lu, Qiao, and Dai]{li2022bevformer}
+Zhiqi Li, Wenhai Wang, Hongyang Li, Enze Xie, Chonghao Sima, Tong Lu, Yu Qiao, and Jifeng Dai.
+\newblock {BEVFormer}: Learning bird's-eye-view representation from multi-camera images via spatiotemporal transformers.
+\newblock In \emph{Eur. Conf. Comput. Vis.}, 2022.
+
+\bibitem[Li et~al.(2023)Li, Yu, Wang, Anandkumar, Lu, and Alvarez]{li2023fbbev}
+Zhiqi Li, Zhiding Yu, Wenhai Wang, Anima Anandkumar, Tong Lu, and Jose~M. Alvarez.
+\newblock {FB-BEV}: {BEV} representation from forward-backward view transformations.
+\newblock In \emph{IEEE/CVF Int. Conf. Comput. Vis.}, 2023.
+
+\bibitem[Li et~al.(2024)Li, Lan, Alvarez, and Wu]{li2024bevnext}
+Zhenxin Li, Shiyi Lan, Jose~M. Alvarez, and Zuxuan Wu.
+\newblock {BEVNeXt}: Reviving dense {BEV} frameworks for {3D} object detection.
+\newblock In \emph{IEEE/CVF Conf. Comput. Vis. Pattern Recog.}, 2024.
+
+\bibitem[Lin et~al.(2023{\natexlab{a}})Lin, Lin, Pei, Huang, and Su]{lin2023sparse4dv2}
+Xuewu Lin, Tianwei Lin, Zixiang Pei, Lichao Huang, and Zhizhong Su.
+\newblock {Sparse4D v2}: Recurrent temporal fusion with sparse model.
+\newblock \emph{arXiv preprint arXiv:2305.14018}, 2023{\natexlab{a}}.
+
+\bibitem[Lin et~al.(2023{\natexlab{b}})Lin, Pei, Lin, Huang, and Su]{lin2023sparse4dv3}
+Xuewu Lin, Zixiang Pei, Tianwei Lin, Lichao Huang, and Zhizhong Su.
+\newblock {Sparse4D v3}: Advancing end-to-end {3D} detection and tracking.
+\newblock \emph{arXiv preprint arXiv:2311.11722}, 2023{\natexlab{b}}.
+
+\bibitem[Liu et~al.(2024)Liu, Huang, Zhang, Yao, Zhang, Wan, Ye, and Zhou]{liu2024raydn}
+Feng Liu, Tengteng Huang, Qianjing Zhang, Haotian Yao, Chi Zhang, Fang Wan, Qixiang Ye, and Yanzhao Zhou.
+\newblock {Ray Denoising}: Depth-aware hard negative sampling for multi-view {3D} object detection.
+\newblock In \emph{Eur. Conf. Comput. Vis.}, 2024.
+
+\bibitem[Liu et~al.(2023{\natexlab{a}})Liu, Teng, Lu, Wang, and Wang]{liu2023sparsebev}
+Haisong Liu, Yao Teng, Tao Lu, Haiguang Wang, and Limin Wang.
+\newblock {SparseBEV}: High-performance sparse {3D} object detection from multi-camera videos.
+\newblock In \emph{IEEE/CVF Int. Conf. Comput. Vis.}, 2023{\natexlab{a}}.
+
+\bibitem[Liu et~al.(2022)Liu, Wang, Zhang, and Sun]{liu2022petr}
+Yingfei Liu, Tiancai Wang, Xiangyu Zhang, and Jian Sun.
+\newblock {PETR}: Position embedding transformation for multi-view {3D} object detection.
+\newblock In \emph{Eur. Conf. Comput. Vis.}, 2022.
+
+\bibitem[Liu et~al.(2023{\natexlab{b}})Liu, Yan, Jia, Li, Gao, Wang, Zhang, and Sun]{liu2023petrv2}
+Yingfei Liu, Junjie Yan, Fan Jia, Shuailin Li, Aqi Gao, Tiancai Wang, Xiangyu Zhang, and Jian Sun.
+\newblock {PETRv2}: A unified framework for {3D} perception from multi-camera images.
+\newblock In \emph{IEEE/CVF Int. Conf. Comput. Vis.}, 2023{\natexlab{b}}.
+
+\bibitem[{nuScenes team}()]{nuscenesprotocol}
+{nuScenes team}.
+\newblock {nuScenes} detection task and submission rules.
+\newblock \href{https://github.com/nutonomy/nuscenes-devkit/blob/master/python-sdk/nuscenes/eval/detection/README.md\#submission-rules}{Detection evaluation devkit}.
+\newblock Accessed 28 December 2026.
+
+\bibitem[Osterburg et~al.(2026)Osterburg, Sch{\"u}tte, and Bertram]{osterburg2026learned}
+Timo Osterburg, Stefan Sch{\"u}tte, and Torsten Bertram.
+\newblock Learned non-maximum suppression for {3D} object detection.
+\newblock In \emph{IEEE Intelligent Vehicles Symposium}, 2026.
+
+\bibitem[Pang et~al.(2023)Pang, Li, Tokmakov, Chen, Zagoruyko, and Wang]{pang2023pftrack}
+Ziqi Pang, Jie Li, Pavel Tokmakov, Dian Chen, Sergey Zagoruyko, and Yu-Xiong Wang.
+\newblock Standing between past and future: Spatio-temporal modeling for multi-camera {3D} multi-object tracking.
+\newblock In \emph{IEEE/CVF Conf. Comput. Vis. Pattern Recog.}, 2023.
+
+\bibitem[Park et~al.(2026)Park, Xiong, Ruan, Jia, Yu, and Tang]{park2026rare}
+Hyeonjeong Park, Peixi Xiong, Xiaoqian Ruan, Dian Jia, Pei Yu, and Wei Tang.
+\newblock {RARE}: Learn to {RAnk} and {REtrieve} for monocular {3D} object detection.
+\newblock In \emph{IEEE/CVF Conf. Comput. Vis. Pattern Recog.}, 2026.
+
+\bibitem[Park et~al.(2023)Park, Xu, Yang, Keutzer, Kitani, Tomizuka, and Zhan]{park2023solofusion}
+Jinhyung Park, Chenfeng Xu, Shijia Yang, Kurt Keutzer, Kris Kitani, Masayoshi Tomizuka, and Wei Zhan.
+\newblock Time will tell: New outlooks and a baseline for temporal multi-view {3D} object detection.
+\newblock In \emph{Int. Conf. Learn. Represent.}, 2023.
+
+\bibitem[Perez et~al.(2018)Perez, Strub, de~Vries, Dumoulin, and Courville]{perez2018film}
+Ethan Perez, Florian Strub, Harm de Vries, Vincent Dumoulin, and Aaron Courville.
+\newblock {FiLM}: Visual reasoning with a general conditioning layer.
+\newblock In \emph{AAAI Conf. Artif. Intell.}, 2018.
+
+\bibitem[Roh et~al.(2022)Roh, Chang, Moon, Nam, Kim, Kim, Kim, and Kim]{roh2022ora3d}
+Wonseok Roh, Gyusam Chang, Seokha Moon, Giljoo Nam, Chanyoung Kim, Younghyun Kim, Jinkyu Kim, and Sangpil Kim.
+\newblock {ORA3D}: Overlap region aware multi-view {3D} object detection.
+\newblock In \emph{British Machine Vision Conference}, 2022.
+
+\bibitem[Wang et~al.(2023{\natexlab{a}})Wang, Liu, Wang, Li, and Zhang]{wang2023streampetr}
+Shihao Wang, Yingfei Liu, Tiancai Wang, Ying Li, and Xiangyu Zhang.
+\newblock Exploring object-centric temporal modeling for efficient multi-view {3D} object detection.
+\newblock In \emph{IEEE/CVF Int. Conf. Comput. Vis.}, 2023{\natexlab{a}}.
+
+\bibitem[Wang et~al.(2022)Wang, Guizilini, Zhang, Wang, Zhao, and Solomon]{wang2022detr3d}
+Yue Wang, Vitor~Campagnolo Guizilini, Tianyuan Zhang, Yilun Wang, Hang Zhao, and Justin Solomon.
+\newblock {DETR3D}: {3D} object detection from multi-view images via {3D}-to-{2D} queries.
+\newblock In \emph{Conference on Robot Learning}, pages 180--191, 2022.
+
+\bibitem[Wang et~al.(2023{\natexlab{b}})Wang, Huang, Fu, Wang, and Liu]{wang2023mv2d}
+Zitian Wang, Zehao Huang, Jiahui Fu, Naiyan Wang, and Si Liu.
+\newblock Object as query: Lifting any {2D} object detector to {3D} detection.
+\newblock In \emph{IEEE/CVF Int. Conf. Comput. Vis.}, 2023{\natexlab{b}}.
+
+\bibitem[Wilson et~al.(2021)Wilson, Qi, Agarwal, Lambert, Singh, Khandelwal, Pan, Kumar, Hartnett, Pontes, Ramanan, Carr, and Hays]{wilson2021argoverse2}
+Benjamin Wilson, William Qi, Tanmay Agarwal, John Lambert, Jagjeet Singh, Siddhesh Khandelwal, Bowen Pan, Ratnesh Kumar, Andrew Hartnett, Jhony~Kaesemodel Pontes, Deva Ramanan, Peter Carr, and James Hays.
+\newblock {Argoverse 2}: Next generation datasets for self-driving perception and forecasting.
+\newblock In \emph{NeurIPS Datasets and Benchmarks}, 2021.
+
+\bibitem[Yang et~al.(2024)Yang, Kang, Huang, Xu, Feng, and Zhao]{yang2024depthanythingv2}
+Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Xu, Jiashi Feng, and Hengshuang Zhao.
+\newblock {Depth Anything V2}.
+\newblock In \emph{Adv. Neural Inform. Process. Syst.}, 2024.
+
+\bibitem[Ye et~al.(2026)Ye, Liu, Chen, Sunderraman, and Ji]{ye2026pqr3d}
+Hui Ye, Yudong Liu, Yiran Chen, Rajshekhar Sunderraman, and Shihao Ji.
+\newblock {PQR3D}: Progressive query refinement over reference-conditioned temporal windows for multi-view {3D} object detection.
+\newblock \emph{arXiv preprint arXiv:2609.32163}, 2026.
+
+\bibitem[Zhang et~al.(2025)Zhang, Zhang, Qi, Fu, Liu, and Wang]{zhang2024geobev}
+Jinqing Zhang, Yanan Zhang, Yunlong Qi, Zehua Fu, Qingjie Liu, and Yunhong Wang.
+\newblock {GeoBEV}: Learning geometric {BEV} representation for multi-view {3D} object detection.
+\newblock In \emph{AAAI Conf. Artif. Intell.}, 2025.
+
+\bibitem[Zong et~al.(2023)Zong, Jiang, Song, Xue, Su, Li, and Liu]{zong2023hop}
+Zhuofan Zong, Dongzhi Jiang, Guanglu Song, Zeyue Xue, Jingyong Su, Hongsheng Li, and Yu Liu.
+\newblock Temporal enhanced training of multi-view {3D} object detector via historical object prediction.
+\newblock In \emph{IEEE/CVF Int. Conf. Comput. Vis.}, 2023.
+
+\end{thebibliography}

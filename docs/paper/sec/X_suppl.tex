@@ -1,0 +1,453 @@
+\section{Query geometry}
+\label{sec:suppl_geometry}
+
+\paragraph{Heading and box alignment.}
+A 3D bounding box rotated by $180^\circ$ occupies the same horizontal footprint, while its physical front points in the opposite direction.
+We separate these two properties in our 11-dimensional query state, written as
+\begin{equation}
+  \mathbf b =
+  (\mathbf p^\top,\log w,\log l,\log h,s_2,c_2,\ell,\mathbf v^\top)^\top \in \mathbb{R}^{11}.
+\end{equation}
+Here $(s_2,c_2)=(\sin 2\theta,\cos 2\theta)$ represents the undirected horizontal axis and $\ell$ is the front/rear polarity logit.
+For $(s_2,c_2)\ne(0,0)$, let
+\begin{equation}
+  \begin{aligned}
+    \theta_a&=\tfrac12\operatorname{atan2}(s_2,c_2)\in(-\pi/2,\pi/2],\\
+    \mathbf e&=(\cos\theta_a,\sin\theta_a)^\top.
+  \end{aligned}
+\end{equation}
+The decoded unit heading is $\mathbf h = \mathbf e$ if $\ell \ge 0$ and $-\mathbf e$ if $\ell < 0$.
+
+\input{figures/fig_heading}
+
+\paragraph{Planar yaw continuity across $\pm\pi/2$.}
+Suppose a planar ego yaw rotation changes an object's heading from $70^\circ$ to $110^\circ$ (\cref{fig:heading}).
+The canonical half-plane angle wraps from $+70^\circ$ to $-70^\circ$. Holding $\operatorname{sign}(\ell)$ positive would invert the decoded heading by $180^\circ$.
+Let $B$ denote the upper-left $2\times2$ block of the relative rotation.
+We normalize $B\mathbf h$ to obtain $\mathbf h'=B\mathbf h/\max(\|B\mathbf h\|,10^{-6})=(c',s')^\top$ and compute
+\begin{equation}
+  s'_2=2s'c',\qquad c'_2=(c')^2-(s')^2,
+\end{equation}
+decode the new canonical basis $\mathbf e'$, and update polarity via
+\begin{equation}
+  \ell'=\operatorname{sgn}_{+}\big((\mathbf h')^\top\mathbf e'\big)
+       \operatorname{clip}(|\ell|,0.05,10).
+\end{equation}
+Here $\operatorname{sgn}_{+}$ returns $+1$ at zero.
+For planar motion $B=R\in\so{2}$, so $\mathbf h'=R\mathbf h$ has unit norm.
+The canonical axis $\mathbf e'$ equals either $\mathbf h'$ or $-\mathbf h'$.
+Their dot product selects the sign that recovers $R\mathbf h$, even when the input logit is zero under our decoding convention.
+Clipping changes the magnitude of the propagated logit, while preserving the decoded direction.
+With pitch or roll the horizontal block need not be a planar rotation, so the same proof does not apply.
+
+\paragraph{Sampling the image pyramid.}
+The YOLO26l neck applies separate $1\times1$ convolutions to the stride-4 and stride-8 features to produce 128 channels each.
+We bilinearly upsample the latter, sum the branches, apply a $3\times3$ depthwise convolution and project to 256 channels.
+For normalized pixel coordinates $\mathbf u\in(0,1)^2$, bilinear sampling uses grid coordinates $2\mathbf u-1$, zero padding and \texttt{align\_corners=False}.
+We mask projections outside the image or at camera depth $\leq0.15$\,m.
+With $\operatorname{sg}$ denoting stop-gradient, the velocity used to project current keypoints is
+\begin{equation}
+  \tilde{\mathbf v}=\operatorname{sg}(\mathbf v)+
+  \tfrac12\big(\mathbf v-\operatorname{sg}(\mathbf v)\big).
+\end{equation}
+
+\paragraph{Temporal buffers.}
+The compact YOLO26 and $448\times1344$ ViT-L configurations allocate 24 slots for historical feature maps.
+The $512\times1408$ YOLO26l and $640\times1600$ ViT-L configurations allocate 14 and 16 slots, respectively.
+Time targets are resolved against stored timestamps.
+For example, 24 consecutive past frames span at most 2\,s of history at 12\,Hz.
+At the 2\,Hz keyframe rate, all four buffers can accommodate a 4\,s target after warmup.
+This is a longer history than the approximately 0.5\,s specified in the \nusc detection submission rules~\cite{nuscenesprotocol}.
+
+\section{Depth and visibility}
+\label{sec:suppl_depth}
+
+\input{tables/tab_progression}
+
+\paragraph{Proposal depths.}
+The compact model favors local maxima by multiplying nonpeak class scores by 0.08 on $P_3$ and 0.06 on the $P_2$ band spanning 25--87.5\% of image height.
+For each selected location, a learned offset of at most half a cell adjusts the sampled pixel.
+We take the expectation of a categorical depth distribution, scale by camera focal length and add a nonnegative thickness predicted via softplus to obtain $d_0$.
+On $P_3$ the second hypothesis is $d_0+1.8+3\operatorname{softplus}(u)$ meters for a learned scalar $u$.
+The seeder clips both depths to its configured interval and uses a learned gate for the secondary hypothesis.
+
+\paragraph{Radial regression.}
+For a visible finite reference ray $\mathbf r$ of horizontal length $R>0.5$\,m, let $\tilde{\mathbf r}=\mathbf r/R$.
+The training target for an assigned query is
+\begin{equation}
+  d^*=\operatorname{clip}
+  \big((\mathbf p^{\mathrm{gt}}_{xy}-\mathbf p_{xy})^\top
+  \tilde{\mathbf r}_{xy},-4,4\big).
+\end{equation}
+We distribute unit mass linearly between the two adjacent half-meter bins and minimize cross-entropy.
+The radial head applies a 64-unit hidden layer to the query and nine detached inputs (seven similarities, overlap flag and scaled range).
+Single-view queries retain the range input and receive zero similarities.
+If no view is valid or $R\le0.5$\,m, we mask the loss and apply zero displacement.
+We stop gradients through the sampled descriptors and ray direction.
+
+For a valid ray, logits $z_j$ produce softmax probabilities $\pi_j$ over displacements $b_j=j/2$\,m.
+Before spatial clipping, symmetric pairing gives
+\begin{equation}
+\begin{aligned}
+  \Delta r&=\sum_{j=1}^8(\pi_j-\pi_{-j})\,b_j,\\
+  \frac{\partial\Delta r}{\partial z_j}&=\pi_j(b_j-\Delta r).
+\end{aligned}
+\end{equation}
+Thus equal logits give zero offset but derivative $b_j/17$ for each bin.
+The horizontal displacement has magnitude $|\Delta r|$, while the vertical displacement is $\Delta r\,r_z/R$.
+Clipping to the spatial domain can shorten the update.
+
+\paragraph{Gaussian visibility.}
+We place three oriented Gaussians around each of 256 high-confidence queries and unproject the 64 most salient $P_3$ pixels per camera for additional context.
+The resulting six-camera set contains 1,152 Gaussians.
+The context elements are initialized from image locations, in contrast to the scene-level queries of GaussianFormer~\cite{huang2024gaussianformer}.
+For a projected Gaussian of center $\mathbf u_g$, scale $a_g$ and opacity $\alpha_g$, define
+\begin{equation}
+\begin{aligned}
+  D_{ig}&=\|\mathbf u_i-\mathbf u_g\|^2/(2a_g^2+10^{-4}),\\
+  w_{ig}&=\mathbb I[D_{ig}<12]\min(0.995,\alpha_g e^{-D_{ig}}).
+\end{aligned}
+\end{equation}
+For visibility at query $i$, we remove its own Gaussians and set invalid projections to zero.
+Ordering the remainder by increasing camera depth ($h\prec g$), we compute
+\begin{equation}
+\begin{aligned}
+  W_{ig}&=w_{ig}\prod_{h\prec g}(1-w_{ih}),\qquad
+  O_i=\sum_g W_{ig},\\
+  \hat d_i&=\frac{\sum_g W_{ig}d_g}{\max(O_i,10^{-4})}.
+\end{aligned}
+\end{equation}
+The ranking branch uses front transmittance and the residual $O_i\,\operatorname{clip}((d_i-\hat d_i)/\max(d_i,1.5),-2,2)$, among other features.
+The compact model detaches its input states, logits, query and image features and disables box corrections.
+During training the projected $P_3$ depth map supervises hit opacity, depth error, empty space in front of the observed surface and concentration of weights along a ray.
+This map is generated before extra LiDAR sweeps are added to the separate pillar teacher.
+
+\paragraph{Gaussian ranking.}
+Both scoring settings retain the learned ranker $G$.
+Its attention uses pairwise distances, range and height differences, ray alignment, score differences and class agreement.
+Within the 256 proposals a separate Hungarian assignment minimizes $d-1.5p_{ic}$ for horizontal distance $d$ in meters and ground-truth class $c$.
+We retain matches with $d<3.5$.
+Weighted binary cross-entropy trains $G_i$ toward $\max(0.05,e^{-d/1.5})$ on those matches and zero otherwise.
+For ranking, the score is
+\begin{equation}
+   u_i=(\max_c p_{ic})Q_i^{0.55}\max(G_i,10^{-4})^{0.45}.
+\end{equation}
+Each retained match $i$ competes against up to 64 highest-scoring negatives $j$ via $\operatorname{softplus}(8(0.08-u_i+u_j))$.
+The compact model weights cross-entropy by 1.80 and the pairwise loss by 1.40.
+
+\input{tables/tab_classes}
+
+\section{Ranking and training details}
+\label{sec:suppl_training}
+
+\paragraph{The 22 input features.}
+Let $s_i=\max_c p_{ic}Q_i^{0.55}$ and let $c_i$ be its maximizing class.
+With horizontal position $\mathbf x_i$ in the reference frame, write $r_i=\max(\|\mathbf x_i\|,0.5)$, $\mathbf a_i=\mathbf x_i/r_i$, and let $[x]_l^u$ denote clipping to $[l,u]$.
+We detach every descriptor entry.
+The following groups specify their order.
+
+\begin{list}{}{\setlength{\leftmargin}{3.35em}\setlength{\labelwidth}{2.85em}\setlength{\labelsep}{0.5em}}
+  \item[(1--4)] Peak score $s_i$, mean quality $Q_i$, the top-two class logit gap clipped to $[0,10]$ and divided by 5, and summed binary class entropy divided by 3.
+  \item[(5--9)] Range $[r_i/60]_0^5$, height $[z_i/5]_{-1.5}^{1.5}$, and the three log dimensions, each clipped to $[-2.5,3.5]$ and divided by 3.
+  \item[(10--13)] The dot and signed cross products of $\mathbf a_i$ with the decoded heading, speed $[\|\mathbf v_i\|/15]_0^2$ and radial velocity $[\mathbf v_i^\top\mathbf a_i/15]_{-2}^2$.
+  \item[(14--18)] For neighbors $j\ne i$ with $c_j=c_i$, use distance $d_{ij}=(\|\mathbf x_i-\mathbf x_j\|^2+10^{-4})^{1/2}$.
+  Define $d_n$ as the minimum for $s_j\ge0.05$ and $d_h$ as the minimum for $s_j>s_i$, capping both at 30\,m and using 30 for an empty set.
+  The features are $d_n/10,e^{-d_n},d_h/10,e^{-d_h},e^{-d_h/2.5}$.
+  \item[(19--22)] Use same-class score maxima $m_1,m_3$ over other queries at distances below 1 and 3\,m, the directional score $\rho_i$ below, and $s_i-m_1$.
+  Empty maxima give zero.
+\end{list}
+The directional score considers all classes and is
+\begin{equation}
+ \rho_i=\max_{\substack{j:\ s_j>s_i,\ r_i-r_j>0.25\,\mathrm{m}\\
+                   \mathbf a_i^\top\mathbf a_j>0.96}}
+       (\mathbf a_i^\top\mathbf a_j)s_j .
+\end{equation}
+This cue uses a ray from the coordinate origin, whereas the depth correction uses a particular camera's optical center.
+
+\paragraph{Match head.}
+We concatenate the descriptor with the 256-dimensional query.
+The hidden layer uses layer normalization and SiLU.
+The output has $4C$ logits.
+For cross-entropy, positives receive class weights and negatives receive $\max(s^0_{ic},0.015)$.
+We normalize the two weighted means separately and average the nonempty terms.
+The pairwise loss weights each valid positive--negative pair by its class weight.
+The compact model uses weights 0.95, 1.35, 2.35, 1.85, 2.50, 1.00, 1.45, 1.65, 1.05 and 1.00 for car, truck, construction vehicle, bus, trailer, barrier, motorcycle, bicycle, pedestrian and traffic cone, respectively.
+The targets and the base scores in the pair loss are detached.
+The 1.20-weighted cross-entropy and 0.90-weighted pair loss both train the query representation through the match head.
+
+\paragraph{Fine-tuning for the cached comparison.}
+The $288\times768$ model starts from the 47.43 mAP $256\times768$ checkpoint in \cref{tab:progression}.
+We train for 12 additional epochs using AdamW with weight decay 0.01 and gradient norm clipping at 25.
+Each forward batch contains 16 samples across eight devices, with four-step accumulation for an effective batch size of 64.
+The base learning rate is $6\times10^{-5}$, with 350 warmup iterations starting at one tenth of the base rate and cosine decay to one percent.
+The radial and match heads use a 2.5 multiplier on that rate.
+We evaluate the same run at iterations 10,554 and 21,108 (\cref{tab:perclass}).
+We reset memory between scenes and cache box states, classification and quality logits, match probabilities, geometric features and hidden ranking features in half precision.
+The visibility branch's output states and ranking logits use single precision.
+Both scoring settings read this same mixed-precision cache.
+These epochs count only the fine-tuning phase.
+
+\paragraph{Student assignment and localization quality.}
+The compact student uses a separate Hungarian assignment per joint layer.
+Its cost adds twice the positive-minus-negative focal classification cost to one quarter of a weighted sum of distances.
+The distances are 3D center $L_1$, horizontal center $L_2$, log-dimension $L_1$, double-angle axis $L_1$ and velocity $L_1$, with weights 3.6, 1.4, 0.8, 0.6 and 0.35.
+In the compact configuration a previously assigned slot within 8\,m of its prior object receives a cost reduction of 10 and competing slots receive a penalty of 4 for that object.
+A slot whose prior object disappears or fails the gate receives a cost penalty of 2.
+These terms require instance labels and apply only during training.
+The assigned student can differ from both the nearest query and the greedy match.
+
+For assigned query $a$ with horizontal error $d$ and yaw error $\Delta\theta$, the quality target at radius $r$ is
+\begin{equation}
+ y_{ar}=e^{-(d/r)^2/2}
+ \big(0.75+0.25\max(0,\cos\Delta\theta)\big).
+\end{equation}
+The angular factor is one for barriers and traffic cones.
+For unmatched queries we supervise the top 32 by peak class probability, keeping only those above 0.12.
+Their target is zero, with binary cross-entropy weight $0.25\,\operatorname{sg}(Q_i)^2$.
+In frames with no ground truth all queries receive zero targets with weight 0.25.
+
+\paragraph{Two duplicate penalties.}
+Let $\mathcal D(x)$ contain the unmatched queries less than 2.5\,m horizontally from center $x$.
+Let $z_{ic}$ be the class logit and $\bar z_i$ the mean of four quality logits.
+At every joint layer the detector compares $a$ with the strongest competitor around its \emph{predicted} center $x_a$ for the assigned class $c$.
+For $H_{ic}=z_{ic}+0.55\bar z_i$ the penalty is
+\begin{equation}
+  0.35\operatorname{softplus}\!\left(1-H_{ac}
+       +\max_{b\in\mathcal D(x_a)} H_{bc}\right).
+\end{equation}
+
+The second penalty uses cached ViT-L predictions.
+The teacher score is $s_t=\max_c p_{tc}Q_t^{0.55}$.
+We retain candidates with $s_t\ge0.04$ or $\max_c p_{tc}\ge0.05$.
+Teacher assignment minimizes horizontal distance minus $0.25s_t$ subject to same-class matching and a 2.2\,m gate.
+For a match of class $c$, we set $w_t=[s_t]_{0.15}^{0.98}$ and raise the teacher target for this class to $\max(p_{tc},w_t)$.
+Other probabilities are preserved under quality-focal weighting~\cite{li2020gfl}.
+
+In layers 3--5 we compare the assigned student with competitors around the teacher-confirmed \emph{ground-truth} center $x_g$.
+The score $L_{ic}=\log\sigma(z_{ic})+0.55\log\sigma(\bar z_i)$ takes the sigmoid of the mean quality logit, while $Q_i$ averages sigmoid values.
+The penalty is
+\begin{equation}
+  \operatorname{softplus}\!\left(0.65w_t-L_{ac}
+                           +\max_{b\in\mathcal D(x_g)}L_{bc}\right).
+  \label{eq:dup_margin}
+\end{equation}
+Each penalty skips empty neighborhoods.
+An additional penalty at layers 4--5 suppresses high-confidence unmatched queries over 3\,m from both ground truth and valid teacher boxes.
+The compact student also receives dense ViT-L features during training.
+The ViT-L detector itself omits this teacher.
+
+\paragraph{Depth and LiDAR supervision.}
+The surface head on $P_2$--$P_4$ uses a log-depth regression loss, a soft categorical depth loss and a free-space penalty $-\log(1-\sum_{b:\,d_b<d_s-0.6}p_b)$.
+Here $d_s$ is the observed surface depth and $p_b$ the probability of depth bin $d_b$ in meters.
+The foreground thickness target is $[d_c-d_s]_0^8$ for center depth $d_c$.
+In the compact comparison the pillar teacher adds nine ego-compensated sweeps to the reference sweep.
+It uses a $160\times160$ BEV grid to supervise $P_3/P_4$ image features, queries in layers 3--5 and one-step dynamics.
+Auxiliary perspective heads predict centers and boxes.
+The compact and ViT-L configurations enable $P_2$ center supervision in addition to $P_3/P_4$, while the $512\times1408$ YOLO26l configuration omits the $P_2$ center head.
+
+\paragraph{Future supervision during training.}
+Following latent world modeling~\cite{li2025law}, a training branch lifts $P_3$ and $P_4$ into a $48\times48\times128$ BEV representation over $[-48,48]^2$\,m.
+It learns ego-warped FiLM transitions~\cite{perez2018film} against a moving-average encoder with variance regularization~\cite{bardes2022vicreg}.
+Occupancy targets are 0.5 and 1\,s ahead.
+Query trajectories also include a 1.5\,s target.
+We remove this branch and the teacher and auxiliary heads at inference.
+
+\input{tables/tab_calibration}
+
+\section{Evaluation protocols}
+\label{sec:suppl_additional}
+
+\input{tables/tab_nuscenes_track}
+\input{tables/tab_longrange}
+
+\paragraph{Recalibration at fixed and expanded admission.}
+All three settings in \cref{tab:calibration} retain the neural match factor $\bar p_{ic}^{0.45}$.
+For each checkpoint we first calibrate the 300 query--class pairs admitted by \texttt{Raw}, before circular suppression.
+The calibrator uses gradient-boosted trees and isotonic regression as described below.
+Relative to the same candidates with neural scoring alone, calibration adds 1.415 mAP at epoch 6 and 1.129 at epoch 12.
+This measures how much can still be gained once admission is fixed.
+
+For the second fit, the \texttt{PP} score admits 900 pairs.
+We select settings by fast mAP on 24 training scenes.
+Both fits consider calibration strengths $\alpha\in\{0.50,0.75,1.00\}$.
+For the larger pool we also evaluate the neural factor off and on and caps of 300, 400 and 500 pairs before NMS.
+At both checkpoints the search selects the neural factor on and a cap of 500.
+
+Two comparisons separate the role of the cap from that of the fitted scores.
+With both caps set to 300, the wider pool changes mAP by $+0.033$ and $-0.007$ points at epochs 6 and 12.
+The admission scores and calibrators differ, so this comparison leaves the effect of moving the neural head across the cutoff unresolved.
+Holding the 900-pair scores fixed and raising the cap from 300 to 500 adds 0.089 and 0.111 mAP, while NDS falls by 0.063 and 0.065.
+Translation and velocity errors increase at both checkpoints.
+We compute differences before rounding the table entries.
+
+\paragraph{Memory and detector-managed IDs.}
+The standard bank propagates existing slot IDs and assigns new IDs to unassigned queries whose peak classification score reaches 0.12.
+The modified bank also matches unassigned queries, including fresh proposals, to coasting tracks.
+It requires the same class, a size-normalized horizontal distance within an age-dependent gate, and sufficient cosine similarity of query features.
+For a feasible pair, let $d$ be the size-normalized distance, $g$ the distance gate and $c$ the feature cosine similarity.
+Hungarian assignment uses cost $d/\max(g,1)+\lambda(1-c)$ with default $\lambda=1.2$.
+A matched query inherits the track's ID.
+A stronger fresh proposal can also take over a weakened active track's ID after a duplicate check.
+At the output, circular NMS can transfer an unused ID from a suppressed query to an unassigned winner of the same class.
+These operations manage identity inside the detector without an external tracker.
+The reported ID counts measure the complete policies, including any such transfers.
+
+The confidence used for memory is $\max_c p_{ic}(0.35+0.65Q_i)$.
+The detector commits the memory before applying the neural match head.
+For a continuing query we take the greater of its current confidence and decayed stored confidence.
+Before selecting persistent slots we downweight candidates near stronger competitors.
+The spatial factor decreases linearly from one at 0.40\,m to zero at 0.85\,m in 3D.
+The comparison factor is the positive score gap divided by 0.03 and clipped to one.
+The maximum product over competitors reduces the score by up to 85\%.
+With priority enabled, continuing tracks with an observation score of at least 0.10 receive a 0.35 bonus for this comparison only.
+Coasting retains temporarily unobserved tracks at decayed confidence as slots permit.
+The original configuration uses a 0.65 decay factor and the modified policy allows 0.76.
+
+The 50.49 AMOTA result in \cref{tab:nuscenes_track} also enables a seed mask.
+Its default settings suppress new proposals by up to 88\% around tracks scoring at least 0.22, with a linear falloff from 0.45 to 1.05\,m.
+
+\paragraph{Tracking output.}
+In \cref{tab:nuscenes_track}, the \emph{Checked IDs} protocol processes detections above threshold in descending score order.
+An existing ID continues only if its track is available, the classes agree and the center lies within a jump limit of the predicted position.
+Other accepted detections receive new IDs, even if the detector provided none.
+This procedure disables lost-track relinking.
+The \emph{Detector IDs} protocol requires a nonnegative detector ID and a score at least as high as the threshold. It outputs the highest-scoring box per ID in each frame.
+
+The $288\times768$ reporting threshold is 0.12 for standard memory and 0.09 for both the modified bank and external association.
+
+\paragraph{Matched ReID comparison.}
+For intermediate ViT-L, checked IDs use 0.20 and the first online association row uses 0.18.
+The next two rows apply BEV NMS and the same thresholds of 0.15 for car and bus, 0.14 for truck, 0.16 for trailer, motorcycle and bicycle, and 0.21 for pedestrian.
+Both use the same predictions and emit 137,228 boxes each.
+The first disables appearance matching.
+The second uses a 64-dimensional embedding to gate relinking by cosine similarity and track age, and adds $0.35$ times the cosine distance to the assignment cost.
+Together these changes reduce ID switches by 35 while MOTA falls by 0.48 points and AMOTA by 0.50.
+
+\paragraph{Distance-adaptive memory.}
+The $512\times1408$ temporal fine-tune starts from an earlier average and uses the mean of epochs 4, 5 and 6 of the final six-epoch stage.
+All distance-adaptive results use a reporting threshold of 0.09.
+The $288\times768$ result of 50.54 AMOTA and 602 IDS uses raw scores with the seed mask disabled.
+The ViT-L detector-ID result at 60.14 AMOTA uses weights averaged across three runs.
+
+\paragraph{Raw selection.}
+On \nusc there are 5,760 or 9,000 query--class pairs per frame.
+The \texttt{Raw} detector selects 300 by $A_{ic}=p_{ic}\bar p_{ic}^{0.45}$ and reorders them by $F_{ic}=A_{ic}Q_i^{0.55}G_i^{0.45}$ (main paper, Sec.~3).
+It then applies per-class circular NMS.
+The cached evaluator uses suppression radii of 1.36, 2.04, 2.04, 2.38, 2.72, 0.5525, 0.7225, 0.7225, 0.4675 and 0.2975\,m for car, truck, construction vehicle, bus, trailer, barrier, motorcycle, bicycle, pedestrian and traffic cone, respectively.
+These suppression radii are distinct from the four matching distances.
+The cached baseline removes $\bar p_{ic}^{0.45}$ from both scores and leaves all other inputs unchanged.
+
+\paragraph{Post-processing and flip augmentation.}
+For \texttt{PP}, each stream retains 900 pairs by $p_{ic}Q_i^{0.30}G_i^{0.45}$ with the match factor $\bar p_{ic}^{0.45}$ when enabled.
+It recomputes scores with quality exponent 0.55 before optional recalibration.
+For \texttt{PP+TTA}, horizontal image flips are applied consistently across a second causal stream and both sets of candidates are combined in a common 3D frame.
+
+Optional class score floors and circular NMS select anchors.
+The fusion radius is configurable, with zero disabling box fusion.
+Other in-range candidates are assigned to their nearest same-class anchor subject to distance and relative score gates.
+Within a cluster the weight of candidate $j$, at distance $d_j$ from the anchor with score $s_j$ and class NMS radius $R_c$, is proportional to
+\begin{equation}
+  s_j^\gamma\exp\!\left(
+  -\frac{d_j^2}{2\max(0.35R_c,0.15)^2}\right).
+\end{equation}
+We average centers, metric box dimensions and velocities for moving classes.
+For yaw, we average the double-angle sine and cosine, halve the resulting angle and choose its polarity by a weighted heading vote.
+A degenerate vote over axes leaves the anchor yaw unchanged.
+The two-stream protocol can blend the anchor score with the highest supporting score from the other stream, using zero when unsupported.
+The final export retains at most 500 boxes per frame.
+
+\paragraph{Post-hoc calibration.}
+Per class we fit a gradient-boosted tree regressor $f$ to the mean of the four binary match outcomes.
+Inputs include geometry, motion, nearby proposals, classification and quality logits, and hidden features from the ranking branch.
+We also fit isotonic regression $h$ on the uncalibrated score $s$.
+Writing $L(p)=\operatorname{logit}([p]_{0.001}^{0.999})$, the adjusted score is
+\begin{equation}
+  \sigma\big(L(s)+\alpha[L(f(\mathbf x))-L(h(s))]_{-4}^{4}\big).
+\end{equation}
+For the validation comparisons, the calibrator uses 104 training scenes for fitting, another 24 for selecting settings and 32 for development checks.
+These subsets can overlap the detector's training data.
+The corresponding standard-memory references are the $288\times768$ weight blend and the $512\times1408$ average of fine-tuning epochs 2, 4 and 6.
+
+\paragraph{Test exports with 700-scene detector fitting.}
+The $256\times704$ YOLO26l export uses an equal blend of two checkpoints selected by validation performance.
+Its \texttt{PP} and \texttt{PP+TTA} configurations use 900 candidates per stream, no positive score floors and final output caps of 300 and 350.
+The observed maximum counts per frame were 276 in \texttt{Raw}, 300 in \texttt{PP} and 350 in \texttt{PP+TTA}.
+The $448\times1344$ ViT-L export uses a single run averaged at fine-tuning epochs 4, 5 and 6, with coasting enabled.
+Neither uses a tree-based calibrator.
+The validation score of 59.00/65.62 for ViT-L was obtained before coasting.
+In the $288\times768$ \texttt{Raw} test run we use blended weights with coasting.
+The $512\times1408$ \texttt{Raw} test run uses a 35/65 blend of earlier and fine-tuned weights with coasting.
+The 512-pixel post-processed runs use the separate average of epochs 2, 4 and 6.
+
+For the $288\times768$ and $512\times1408$ calibrated test runs we use five folds over the 150 validation scenes.
+We compare calibrators fitted on 104 training scenes, on validation folds alone, or on a combination with validation samples weighted once or twice.
+Both resolutions select $\alpha=0.50$ and double weight for validation samples.
+We then refit on all 104 training and 150 validation scenes.
+This procedure uses validation labels for calibration and selection, while the neural detector was trained on 700 scenes.
+
+\paragraph{Test export with 850-scene fine-tuning.}
+The 62.83 mAP and 68.08 NDS result uses a separate $640\times1600$ ViT-L model.
+We choose a weight combination and post-processing settings using validation data and the unlabeled test location distribution.
+For each location $\lambda$ we weight validation frames by $P_{\rm test}(\lambda)/P_{\rm val}(\lambda)$ to obtain a reweighted mAP.
+The mAP term in the selection objective combines 70\% ordinary and 30\% reweighted validation mAP, alongside a proxy NDS term.
+This is test-distribution information, even though no test annotations enter the procedure.
+
+Starting from the selected anchor weights, we fine-tune for three epochs on all 850 scenes (34,149 keyframes).
+We average the last two checkpoints and use 72\% of this average and 28\% of the initial anchor.
+Only validation predictions are available for fitting this calibrator. Five-fold validation selects the strength $\alpha=0.50$ within that fixed data choice.
+The final fit uses all 6,019 cached validation frames from the anchor before fine-tuning.
+Inference uses two causal streams, calibration and weighted box fusion.
+
+\paragraph{Supervised transfer.}
+\Cref{tab:longrange} reports target-dataset fine-tuning from \nusc weights.
+Argoverse~2 Sensor~\cite{wilson2021argoverse2} uses seven ring cameras and 26 classes.
+We train for 12 epochs at 2\,Hz and evaluate those sampled validation keyframes within 150\,m using the Argoverse evaluator with the ground-height region-of-interest mask.
+The detector's horizontal domain extends to $\pm152.4$\,m on each axis.
+The published reference evaluations~\cite{jiang2024far3d} may use different sampling.
+
+TruckDrive~\cite{ghilotti2026truckdrive} uses five cameras and seven classes.
+We train for six epochs from 3D box annotations without the surface-depth and world-model auxiliary heads.
+The 18,229 validation frames cover 141 scenes.
+The evaluator uses a 6\,m center-distance threshold and the region $[-150,250]\times[-100,100]\times[-12,12]$\,m.
+Full-range and distance-bin mAP are computed separately.
+The published Far3D comparison may use a different split.
+
+\section{Estimating inference compute}
+\label{sec:compute_estimates}
+
+\paragraph{Coverage.}
+Our YOLO26 figures approximate convolution and matrix-product MACs for six current images and temporal fusion with cached history.
+One MAC denotes a multiply--add.
+A representative count for the $288\times768$ configuration is 189.1\,GMACs.
+An alternative estimate of 194.7\,GMACs includes an allowance for bilinear sampling and pointwise operations.
+The allowance depends on the sampling pattern and is not a measured end-to-end cost.
+We omit training branches, host-side calibration, NMS and box fusion.
+Each additional flip stream repeats the neural pass.
+We lack comparable verified ViT-L profiles and latency measurements.
+
+\paragraph{Individual components.}
+At $256\times704$ the YOLO26l stride-4 neck applies its coarse projection at quarter area.
+For six cameras the convolution count is
+\begin{equation}
+\begin{aligned}
+  M_{P_2}&=6\cdot64\cdot176\cdot128\\
+         &\quad{}\times(256+256/4+9+256)\\
+         &\simeq5.061\,\mathrm{GMACs}.
+\end{aligned}
+\end{equation}
+The ranking head's linear layers cost $N(278\cdot128+128\cdot40)$ MACs, or 0.0234 and 0.0366\,GMACs at $N=576$ and $900$.
+The descriptor also computes pairwise distances and directional similarities with quadratic time and memory in $N$.
+We make no latency claim for this head or the memory policy.
+
+\paragraph{Published methods.}
+For context we estimate dominant convolution, linear and attention terms from representative architectures with cached history.
+A grouped convolution costs $H_o W_o C_o k_h k_w C_i/g$ MACs per image for $g$ groups.
+We omit interpolation, indexing, normalization, activations and host-side selection.
+For SparseBEV we assume 400 queries for the nuImages ResNet-50 configuration and 900 for ResNet-101.
+StreamPETR and PETRv2 use 900 in the estimates.
+We model RayDN with 428 queries at low resolution and 900 at high resolution.
+For Far3D we adapt the proposal and depth heads to six cameras and omit additional proposals beyond 900.
+SOLOFusion with ResNet-101 uses 16 cached steps and either a $128^2$ or $256^2$ BEV grid.
+For GeoBEV we assume eight frames and $256^2$ or $512^2$ cells.
+Tracking estimates reuse the Sparse4D detector totals or assume six $640\times1600$ images, 500 detection queries and 20 active tracks for PF-Track and ADA-Track++.
+Differences in training and operator coverage preclude precise efficiency comparisons.

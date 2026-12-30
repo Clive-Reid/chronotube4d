@@ -1,0 +1,35 @@
+% Shared definitions for main.tex and supp.tex.
+\title{ChronoTube-4D: Ray Localization and Pre-Selection Ranking\\for Sparse Multi-Camera 3D Detection}
+
+\usepackage{microtype}
+\usepackage{flushend}
+% Keep paragraph spacing regular in columns interrupted by tall tables.
+\AtBeginDocument{\raggedbottom}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+
+\newcommand{\methodname}{ChronoTube-4D\xspace}
+\newcommand{\nusc}{nuScenes\xspace}
+\newcommand{\se}[1]{\mathrm{SE}(#1)}
+\newcommand{\so}[1]{\mathrm{SO}(#1)}
+
+% Consistent figure palette across all diagrams.
+\definecolor{archInk}{HTML}{19334C}
+\definecolor{archSteel}{HTML}{597C9E}
+\definecolor{archIce}{HTML}{EAF1F7}
+\definecolor{ctNavy}{RGB}{33,69,119}
+\definecolor{ctTeal}{RGB}{0,115,108}
+\definecolor{ctCoral}{RGB}{177,71,35}
+\definecolor{ctSlate}{RGB}{72,84,99}
+
+% Optional co-author notes, disabled in compiled PDFs.
+\newcommand{\TODO}[1]{}
+\newcommand{\todo}[1]{}
+\newcommand{\authorA}[1]{}
+\newcommand{\authorB}[1]{}
+
+\definecolor{linkblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=linkblue]{hyperref}
+\pdfstringdefDisableCommands{\def\\{ }}
+\hypersetup{pdftitle={\thetitle}}
+% cleveref is loaded at the end of the preamble by preprint.sty.

@@ -1,0 +1,29 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Ranking before selection.}
+Sparse4D~v3~\cite{lin2023sparse4dv3} adjusts classification scores with predicted localization quality.
+Hu \etal~\cite{hu2018relation} model relations between 2D boxes and average duplicate-removal predictions across overlap thresholds.
+RARE~\cite{park2026rare} ranks several 3D hypotheses for an object in a single image.
+Most closely related, Osterburg \etal~\cite{osterburg2026learned} rescore LiDAR detections before top-$K$ selection and use greedy matching at successive distances to construct a binary target.
+We use the camera decoder's query features together with neighborhood geometry, predict a separate outcome for every class and radius, and retain circular non-maximum suppression (NMS).
+The separate radius predictions expose the conflict in \cref{fig:selection}.
+We use one-to-one assignments to supervise the ordering of nearby duplicates independently of their greedy visit order.
+
+\paragraph{Where to sample.}
+Multi-camera detectors aggregate image features on a bird's-eye-view (BEV) grid~\cite{li2022bevformer,park2023solofusion,li2024bevnext,zhang2024geobev} or at sparse 3D locations.
+DETR3D~\cite{wang2022detr3d} projects learned queries into images.
+StreamPETR~\cite{wang2023streampetr} and Sparse4D~v3~\cite{lin2023sparse4dv3} propagate queries across frames, while SparseBEV~\cite{liu2023sparsebev} samples adaptively from BEV query columns.
+MV2D~\cite{wang2023mv2d}, Far3D~\cite{jiang2024far3d} and QAF2D~\cite{ji2024qaf2d} use 2D detections or detection heads to initialize 3D queries.
+Our seeder lifts peaks on image feature maps directly, without an external 2D box detector.
+
+\paragraph{Depth along a ray.}
+RayDN~\cite{liu2024raydn} samples hard negatives along viewing rays during training.
+RayFormer~\cite{chu2024rayformer} samples along ray segments for image and BEV features.
+ORA3D~\cite{roh2022ora3d} uses stereo disparity between overlapping views for depth supervision.
+We compare one feature in a reference view with several features in a second view to predict a displacement along the ray.
+
+\paragraph{Track identity.}
+PF-Track~\cite{pang2023pftrack} propagates object queries over time.
+ADA-Track~\cite{ding2024adatrack} alternates detection and association.
+We compare IDs maintained inside the detector with external online association and examine how retaining temporarily unobserved queries affects both detection and tracking.

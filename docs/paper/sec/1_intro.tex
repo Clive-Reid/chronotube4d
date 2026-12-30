@@ -1,0 +1,43 @@
+\section{Introduction}
+\label{sec:intro}
+
+Consider two predictions for the same car (\cref{fig:selection}).
+Box A misses the true center by 5\,cm.
+Box B misses it by 67\,cm along the viewing ray but scores higher.
+With one prediction slot left, the detector keeps B.
+At a matching radius of 0.5\,m, it misses a car it had already localized.
+
+\input{figures/fig1_selection}
+\input{figures/fig2_architecture}
+
+Points along a viewing ray project to the same pixel, so boxes at different depths can share much of their image evidence~\cite{liu2024raydn}.
+An overlapping camera can separate them even in a stationary scene.
+For moving objects, timing also matters.
+At 15\,m/s a car travels 0.75\,m between exposures 50\,ms apart, farther than the tightest \nusc matching radius.
+
+Even with accurate depth, the ranking target can favor B.
+Under greedy matching, the first prediction within each radius claims the object.
+If B comes first, it wins at 1, 2 and 4\,m, leaving only the 0.5\,m match for A.
+If A comes first, it wins all four.
+Widening the suppression region can group both boxes together, but the higher score still wins.
+Once A falls outside the candidate budget, reordering the retained boxes cannot recover it.
+
+The decision also matters across frames.
+After an occlusion, replacing an established track with a confident new proposal can discard its motion history and identity.
+Keeping every old track leaves fewer slots for new objects.
+
+\methodname uses a common set of sparse queries for these decisions (\cref{fig:arch}).
+Our contributions span three stages of the detector.
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=3pt]
+  \item \textbf{Localizing objects along rays.}
+  We initialize depth from surface and thickness estimates, preserve heading under planar rotation and project moving boxes at each exposure time.
+  Seven samples in an overlapping view guide a metric depth correction (\cref{sec:sampling,sec:depth}).
+
+  \item \textbf{Ranking before selection.}
+  We combine one-to-one duplicate penalties with a head that compares neighboring queries before selecting 300 query--class pairs.
+  On fixed candidates the learned score adds 1.11 and 1.10 mAP at two checkpoints (\cref{sec:ranking,sec:exp_ablation}).
+
+  \item \textbf{Maintaining track identity.}
+  We prioritize established tracks and transfer IDs to new queries after occlusions.
+  The memory policy improves detection by 0.25--0.80 mAP across four configurations at fixed weights (\cref{sec:training,sec:exp_track}).
+\end{itemize}

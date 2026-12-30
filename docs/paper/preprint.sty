@@ -1,0 +1,150 @@
+% ---------------------------------------------------------------
+% Clean, venue-neutral two-column academic preprint style.
+% Contains zero conference branding, review rulers, or watermarks.
+% ---------------------------------------------------------------
+\NeedsTeXFormat{LaTeX2e}[1999/12/01]
+\ProvidesPackage{preprint}[2026/12/27 Venue-Neutral Two-Column Academic Preprint Style]
+
+\RequirePackage{times}
+\RequirePackage{xspace}
+\RequirePackage[dvipsnames]{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+\RequirePackage{booktabs}
+\RequirePackage[numbers,sort&compress]{natbib}
+\setlength{\bibsep}{1pt plus 1pt minus 1pt}
+
+\RequirePackage{etoolbox}
+
+\RequirePackage[format=plain,labelformat=simple,labelsep=period,font=small,compatibility=false]{caption}
+\RequirePackage[font=footnotesize,skip=3pt,subrefformat=parens]{subcaption}
+
+\RequirePackage[hyphens]{url}
+\Urlmuskip=0mu plus 1mu\relax
+
+% Two-column letterpaper page geometry
+\font\elvbf = ptmb scaled 1100
+\font\tenbf = ptmb scaled 1000
+
+\setlength{\textheight}{8.875in}
+\setlength{\textwidth}{6.875in}
+\setlength{\columnsep}{0.3125in}
+\setlength{\topmargin}{0in}
+\setlength{\headheight}{0in}
+\setlength{\headsep}{0in}
+\setlength{\parindent}{1pc}
+\setlength{\oddsidemargin}{-0.1875in}
+\setlength{\evensidemargin}{-0.1875in}
+
+\pagestyle{plain}
+
+% Optional subtle preprint note below author block (empty by default)
+\newcommand{\@preprintnote}{}
+\newcommand{\preprintnote}[1]{\gdef\@preprintnote{#1}}
+
+\def\affiliation#1{\gdef\@affiliation{#1}}
+\gdef\@affiliation{}
+
+\def\@maketitle{%
+  \newpage
+  \null
+  \vskip .325in
+  \begin{center}%
+    {\Large \bf \@title \par}%
+    \ifdefempty{\@author}{}{%
+      \vspace*{14pt}%
+      {\large
+        \lineskip .5em
+        \begin{tabular}[t]{c}%
+          \@author
+        \end{tabular}\par
+      }%
+    }%
+    \ifdefempty{\@preprintnote}{}{%
+      \vspace*{6pt}%
+      {\small\itshape \@preprintnote \par}%
+    }%
+    \vskip .5em
+    \vspace*{10pt}%
+  \end{center}%
+}
+
+\def\abstract{%
+  \centerline{\large\bf Abstract}%
+  \vspace*{10pt}\noindent%
+  \it\ignorespaces%
+}
+
+\def\endabstract{%
+  \vspace*{10pt}%
+}
+
+% Section heading typography
+\def\ppsection{\@startsection{section}{1}{\z@}%
+  {-10pt plus -2pt minus -2pt}{7pt}{\large\bf}}
+\def\ppssect#1{\ppsection*{#1}}
+\def\ppsect#1{\ppsection{\texorpdfstring{\hskip -1em.~}{}#1}}
+\def\section{\@ifstar\ppssect\ppsect}
+
+\def\ppsubsection{\@startsection{subsection}{2}{\z@}%
+  {-8pt plus -2pt minus -2pt}{5pt}{\elvbf}}
+\def\ppssubsect#1{\ppsubsection*{#1}}
+\def\ppsubsect#1{\ppsubsection{\texorpdfstring{\hskip -1em.~}{}#1}}
+\def\subsection{\@ifstar\ppssubsect\ppsubsect}
+
+\def\ppsubsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-6pt plus -2pt minus -2pt}{3pt}{\tenbf}}
+\def\ppsssubsect#1{\ppsubsubsection*{#1}}
+\def\ppsubsubsect#1{\ppsubsubsection{\texorpdfstring{\hskip -1em.~}{}#1}}
+\def\subsubsection{\@ifstar\ppsssubsect\ppsubsubsect}
+
+% Float placement tolerances
+\renewcommand{\textfraction}{0.01}
+\renewcommand{\floatpagefraction}{0.99}
+\renewcommand{\topfraction}{0.99}
+\renewcommand{\bottomfraction}{0.99}
+\renewcommand{\dblfloatpagefraction}{0.99}
+\renewcommand{\dbltopfraction}{0.99}
+\setcounter{totalnumber}{99}
+\setcounter{topnumber}{99}
+\setcounter{bottomnumber}{99}
+
+% Standard Latin abbreviations
+\makeatletter
+\DeclareRobustCommand\onedot{\futurelet\@let@token\@onedot}
+\def\@onedot{\ifx\@let@token.\else.\null\fi\xspace}
+\def\eg{\emph{e.g}\onedot} \def\Eg{\emph{E.g}\onedot}
+\def\ie{\emph{i.e}\onedot} \def\Ie{\emph{I.e}\onedot}
+\def\cf{\emph{cf}\onedot} \def\Cf{\emph{Cf}\onedot}
+\def\etc{\emph{etc}\onedot} \def\vs{\emph{vs}\onedot}
+\def\wrt{w.r.t\onedot} \def\dof{d.o.f\onedot}
+\def\iid{i.i.d\onedot} \def\wolog{w.l.o.g\onedot}
+\def\etal{\emph{et al}\onedot}
+\makeatother
+
+% Save \thetitle for standalone supplementary title block
+\let\titleold\title
+\renewcommand{\title}[1]{\titleold{#1}\newcommand{\thetitle}{#1}}
+\def\maketitlesupplementary{%
+  \newpage
+  \twocolumn[%
+    \centering
+    \Large
+    \textbf{\thetitle}\\
+    \vspace{0.5em}Supplementary Material\\
+    \vspace{1.0em}
+  ]%
+}
+
+\AtEndPreamble{%
+  \usepackage[capitalize]{cleveref}%
+  \crefname{section}{Sec.}{Secs.}%
+  \Crefname{section}{Section}{Sections}%
+  \Crefname{table}{Table}{Tables}%
+  \crefname{table}{Tab.}{Tabs.}%
+}
+
+\RequirePackage[shortlabels,inline]{enumitem}
+\setlist[itemize]{noitemsep,leftmargin=*,topsep=0em}
+\setlist[enumerate]{noitemsep,leftmargin=*,topsep=0em}

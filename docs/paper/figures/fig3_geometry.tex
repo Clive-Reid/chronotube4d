@@ -1,0 +1,84 @@
+\begin{figure}[t]
+  \centering
+  \begingroup
+  \begin{tikzpicture}[x=1pt,y=1pt,line join=round,line cap=round,
+    every node/.style={font=\sffamily\footnotesize,text=archInk,inner sep=1pt}]
+    \coordinate (A) at (14,19);
+    \coordinate (B) at (220,19);
+    \coordinate (X) at (198,94);
+    \coordinate (L) at (30,46.2);
+    \coordinate (R) at (58,16.26);
+    \coordinate (U) at (157,21.02);
+    \coordinate (V) at (213,65.82);
+    \foreach \t [count=\k] in {-1,-.5,-.225,0,.225,.5,1}{
+      \pgfmathsetmacro{\fracpos}{.64+.36*\t}
+      \coordinate (p\k) at ($(A)!\fracpos!(X)$);
+      \coordinate (s\k) at (intersection of U--V and B--p\k);
+    }
+    \coordinate (ref) at (intersection of L--R and A--X);
+    % Two finite image planes cut the epipolar plane along L--R and U--V.
+    \foreach \cam/\l/\r/\tone in {A/L/R/archSteel,B/U/V/archSteel}{
+      \fill[\tone!9] (\cam) -- ($(\l)+(0,12)$) -- ($(\r)+(0,12)$) -- cycle;
+      \fill[\tone!17] (\cam) -- ($(\l)+(0,-12)$) -- ($(\r)+(0,-12)$) -- cycle;
+      \foreach \endpt in {\l,\r}{
+        \draw[\tone!48,line width=.35pt] ($(\endpt)+(0,-12)$) -- (\cam) -- ($(\endpt)+(0,12)$);
+      }
+      \draw[fill=archIce,fill opacity=.80,draw=\tone!75,line width=.55pt]
+       ($(\l)+(0,-12)$) -- ($(\l)+(0,12)$) -- ($(\r)+(0,12)$) -- ($(\r)+(0,-12)$) -- cycle;
+      \foreach \s in {.125,.25,...,.875}{
+        \draw[\tone!26,line width=.3pt] ($(\l)!\s!(\r)+(0,-12)$) -- ($(\l)!\s!(\r)+(0,12)$);
+      }
+      \foreach \z in {-6,6}{
+        \draw[\tone!26,line width=.3pt] ($(\l)+(0,\z)$) -- ($(\r)+(0,\z)$);
+      }
+      \draw[\tone!98!archInk,line width=.9pt] (\l) -- (\r);
+    }
+    \foreach \k in {1,...,7}{
+      \draw[archSteel!80,line width=.5pt] (p\k) -- (s\k);
+      \draw[archSteel!58,line width=.4pt] (s\k) -- (B);
+    }
+    \draw[ctTeal,line width=.93pt] (p4) -- (B);
+    \draw[archInk,line width=1pt] (A) -- (X);
+    \foreach \k in {1,...,7}{
+      \filldraw[fill=archInk,draw=white,line width=.45pt] (p\k) circle[radius=1.9pt];
+      \filldraw[fill=ctTeal,draw=white,line width=.45pt] (s\k) circle[radius=1.95pt];
+    }
+    \filldraw[fill=archInk,draw=white,line width=.7pt] (ref) circle[radius=2.65pt];
+    \filldraw[fill=ctTeal,draw=white,line width=.65pt] (p4) circle[radius=3pt];
+    \draw[ctTeal,line width=.72pt] (p4) circle[radius=4.3pt];
+    % Camera bodies with a lens, a recessed back panel and a viewfinder.
+    \foreach \cam/\mirror/\angle/\tone in {A/1/31.70/archInk,B/-1/39.50/archSteel}{
+      \begin{scope}[shift={(\cam)},xscale=\mirror]
+      \begin{scope}[x={({cos(\angle)*1pt},{.66*sin(\angle)*1pt})},y={({-sin(\angle)*1pt},{.66*cos(\angle)*1pt})},z={(0pt,1pt)}]
+        \filldraw[fill=\tone,draw=\tone!90!black,line width=.35pt] (0,-3,-2) -- (5,-5,-4) -- (5,-5,4) -- (5,5,4) -- (0,3,2) -- cycle;
+        \fill[\tone!72] (0,-3,2) -- (5,-5,4) -- (5,5,4) -- (0,3,2) -- cycle;
+        \fill[\tone!85!black] (-9,-6,-5) -- (0,-6,-5) -- (0,-6,5) -- (-9,-6,5) -- cycle;
+        \fill[\tone!62!archSteel] (-9,-6,5) -- (0,-6,5) -- (0,6,5) -- (-9,6,5) -- cycle;
+        \fill[\tone] (-9,-6,-5) -- (-9,6,-5) -- (-9,6,5) -- (-9,-6,5) -- cycle;
+        \fill[archIce!86] (-9,-4,-2.6) -- (-9,4,-2.6) -- (-9,4,2.6) -- (-9,-4,2.6) -- cycle;
+        \fill[\tone!84] (-9,-3,-1.8) -- (-9,3,-1.8) -- (-9,3,1.8) -- (-9,-3,1.8) -- cycle;
+        \fill[white] (-2,-6,2.5) circle[radius=.75pt];
+      \end{scope}
+      \end{scope}
+    }
+    \node at (10,0) {$v_1$};
+    \node at (224,0) {$v_2$};
+    \foreach \tip/\d in {1/-1,7/1}{
+      \draw[ctSlate!88,line width=.56pt,-{Stealth[length=3pt]}]
+        ($(p4)+(-3.5+6*\d,8.6+2.45*\d)$) --
+        node[above,sloped,font=\sffamily\scriptsize,text=ctSlate,inner sep=1.6pt]
+        {$\ifnum\d<0 -\else +\fi a_i\tilde{\mathbf r}_i$} ($(p\tip)+(-3.5,8.6)$);
+    }
+    \node[text=ctTeal,anchor=east] (query) at (121,97) {Query center $\mathbf p_i$};
+    \draw[ctTeal,line width=.6pt] (query.south east) -- ($(p4)+(-1.86,4.2)$);
+    \node[anchor=west] at (1,68) {One sample in $v_1$};
+    \node[text=ctTeal,anchor=east] (seven) at (139,9) {Seven samples in $v_2$};
+    \draw[ctTeal,line width=.6pt,-{Stealth[length=3pt]}] (141,9) -- (161.1,23.9);
+  \end{tikzpicture}
+  \endgroup
+  \caption{\textbf{One ray seen from two cameras.}
+    The seven hypotheses around $\mathbf p_i$ share a projection in $v_1$.
+    A lateral baseline can separate their projections in $v_2$ even in a stationary scene.
+    We compute cosine similarities $c_{ik}$ between the reference and each valid bilinear sample in $v_2$. The span is enlarged for clarity.}
+  \label{fig:stereo}
+\end{figure}

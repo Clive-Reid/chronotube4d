@@ -1,0 +1,42 @@
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Online camera-based tracking on \nusc validation.}
+    Checked IDs validate track continuity and assign new IDs when needed.
+    Detector IDs retain one box per valid ID, with possible internal reassignment.
+    The YOLO26l intervention also lowers the reporting threshold from 0.12 to 0.09 and enables priority, seed masking and coasting.
+    The last two intermediate ViT-L rows hold class thresholds and BEV NMS fixed. ReID changes both which matches are allowed and their costs.
+    $^*$ marks the $512\times1408$ temporal fine-tune, and $^\dagger$ a separate three-run ViT-L weight average (59.09 mAP, 65.76 NDS).
+    GMACs for published trackers are analytical estimates.
+    Dashes indicate unavailable values.
+    Bold marks the best value per metric within each block.}
+  \label{tab:nuscenes_track}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+    \toprule
+    Method / Association & Mode & GMACs & AMOTA & AMOTP & MOTA & IDS \\
+    \midrule
+    Sparse4Dv3 (R50)~\cite{lin2023sparse4dv3} & Online & $\sim\!180$ & 49.00 & 1.164 & 43.60 & 430 \\
+    PF-Track (V2-99)~\cite{pang2023pftrack} & Online & $\sim\!2150$ & 47.90 & 1.227 & 43.50 & \textbf{181} \\
+    ADA-Track++ (V2-99)~\cite{ding2024adatrackplus} & Online & $\sim\!2210$ & 50.40 & 1.197 & 44.50 & 613 \\
+    Sparse4Dv3 (R101)~\cite{lin2023sparse4dv3} & Online & $\sim\!950$ & \textbf{56.70} & \textbf{1.027} & \textbf{51.50} & 557 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{Shared weights, YOLO26l ($288\times768$, $189.1$\,G)}} \\
+    Standard memory bank & Checked IDs & -- & 43.08 & 1.181 & 37.12 & 3356 \\
+    Online post-association & Online & -- & 49.23 & 1.063 & 41.93 & 927 \\
+    Modified memory and matching & Detector IDs & -- & \textbf{50.49} & \textbf{1.053} & \textbf{44.86} & \textbf{653} \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{Shared weights, intermediate ViT-L ($448\times1344$, pre-SWA)}} \\
+    Uncoasted persistent IDs & Checked IDs & -- & 53.28 & 1.048 & 48.55 & 2985 \\
+    Online post-association & Online & -- & 58.40 & 0.943 & \textbf{52.17} & 846 \\
+    Online with class thresholds & Online & -- & \textbf{58.64} & 0.924 & 50.90 & 848 \\
+    + 64-D contrastive ReID & Online & -- & 58.14 & \textbf{0.911} & 50.42 & \textbf{813} \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{\methodname with distance-adaptive memory and detector IDs}} \\
+    YOLO26l ($256\times704$) & Detector IDs & -- & 50.55 & 1.056 & 45.39 & \textbf{550} \\
+    YOLO26l ($288\times768$) & Detector IDs & -- & 50.54 & 1.057 & 45.44 & 602 \\
+    YOLO26l ($512\times1408$)$^*$ & Detector IDs & -- & 53.97 & 0.999 & 47.27 & 684 \\
+    ViT-L ($448\times1344$)$^\dagger$ & Detector IDs & -- & \textbf{60.14} & \textbf{0.941} & \textbf{52.46} & 939 \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}

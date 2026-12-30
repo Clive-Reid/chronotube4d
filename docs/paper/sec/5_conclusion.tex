@@ -1,0 +1,13 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+The car in \cref{fig:selection} illustrates why a detector can benefit from better decisions even when it already has an accurate box.
+\methodname uses overlapping views to refine depth, compares competing queries before selection and carries track identities across gaps in visibility.
+Two experiments show where these choices matter.
+On fixed candidates the match score improves mAP at both checkpoints, with the largest gains for pedestrians.
+Across four detector configurations, changing which queries persist improves detection without retraining.
+The tracking results also show why fewer identity switches alone can be a misleading measure of progress.
+
+The next step is to trace individual candidates from admission through suppression.
+Recording which pairs enter the top 300, which change order and which survive NMS would reveal how often the system corrects the ordering in \cref{fig:selection} and how often it introduces a new error.
+On TruckDrive, the change in model ordering beyond 150\,m makes distant objects a particularly informative subset for this analysis.

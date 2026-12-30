@@ -1,0 +1,96 @@
+\begin{figure}[t]
+  \centering
+  \begingroup
+  \begin{tikzpicture}[x=1cm,y=1cm,line join=round,line cap=round,
+      font=\sffamily\footnotesize,
+      callout/.style={inner sep=1.5pt,align=left},
+      leader/.style={line width=.55pt,draw=ctSlate}]
+    % Viewing frustum and camera icon matching Figure 2.
+    \fill[archIce!70] (0.56,0) -- (6.15,0.94) -- (6.15,-0.94) -- cycle;
+    \draw[archSteel!45,line width=.45pt] (0.56,0) -- (6.15,0.94)
+                                         (0.56,0) -- (6.15,-0.94);
+    \fill[archInk,rounded corners=1pt] (0.04,-0.15) rectangle (0.40,0.15);
+    \fill[archInk] (0.43,-0.07) -- (0.58,-0.17) -- (0.58,0.17) -- (0.43,0.07) -- cycle;
+    \fill[white] (0.14,0.07) circle (0.028);
+    \node[anchor=north west,inner xsep=0pt,text=archInk] at (0,-.24) {Camera};
+
+    % Only the center offsets and the matching radius are drawn to scale.
+    \def\unitsPerMeter{3.2}
+    \coordinate (gt) at (2.92,0);
+    \coordinate (a) at ($(gt)+(.05*\unitsPerMeter,0)$);
+    \coordinate (b) at ($(gt)+(.67*\unitsPerMeter,0)$);
+    % Orthographic plan view with relief confined to the vehicle.
+    \fill[archIce!48,opacity=.60] (gt) circle[radius=.5*\unitsPerMeter cm];
+    \begin{scope}[shift={(gt)},scale=.895]
+      \path[fill=archInk!12,rounded corners=3pt] (-.98,-.426) rectangle (1.085,.34);
+      \foreach \side in {1,-1}{
+        \begin{scope}[yscale=\side]
+          \fill[archInk!50,rounded corners=.55pt] (-.77,.325) rectangle (-.48,.392)
+            (.44,.325) rectangle (.75,.392);
+          \fill[archSteel!95,rounded corners=.85pt] (.30,.32) -- (.34,.423) -- (.42,.453) -- (.40,.34) -- cycle;
+        \end{scope}
+      }
+      \path[draw=archSteel!92,fill=archSteel!29,line width=.47pt,rounded corners=1pt]
+        (-1,-.25) -- (-.96,-.33) -- (-.77,-.36) -- (.64,-.36) -- (.91,-.32)
+        -- (1.01,-.22) -- (1.01,.22) -- (.91,.32) -- (.64,.36) -- (-.77,.36) -- (-.96,.33) -- (-1,.25) -- cycle;
+      \path[fill=white!58!archIce,rounded corners=1pt]
+        (-.91,.205) -- (-.83,.327) -- (.63,.327) -- (.9,.272) -- (.97,.19) -- (.45,.214) -- cycle;
+      \path[fill=archSteel!45,rounded corners=1pt]
+        (-.95,-.22) -- (.99,-.22) -- (.84,-.31) -- (.54,-.35) -- (-.79,-.35) -- (-.95,-.3) -- cycle;
+      \fill[archSteel!76,rounded corners=2pt] (-.77,-.22) -- (-.43,-.33) -- (.39,-.32) -- (.64,-.23)
+        -- (.64,.23) -- (.39,.32) -- (-.43,.33) -- (-.77,.22) -- cycle;
+      \fill[archIce,rounded corners=1.45pt] (-.48,-.226) rectangle (.33,.226);
+      \fill[white!80!archIce,rounded corners=1pt] (-.48,.159) rectangle (.33,.217);
+      \foreach \side in {-1,1}{
+        \begin{scope}[yscale=\side]
+          \draw[archSteel!50,line width=.85pt] (-.71,.25) -- (-.46,.18) (.34,.18) -- (.62,.25);
+          \draw[archSteel!30,line width=.78pt] (-.11,.22) -- (-.11,.34);
+          \draw[white,line width=1.2pt] (.78,.287) -- (.91,.253) -- (.95,.204);
+          \draw[archInk!78,line width=1.15pt] (-.97,.19) -- (-.94,.286) -- (-.86,.31);
+        \end{scope}
+      }
+    \end{scope}
+    \draw[ctTeal,fill=ctTeal!10,fill opacity=.12,line width=1pt]
+      ($(a)+(-1.14,-.46)$) rectangle ($(a)+(1.14,.46)$);
+    \draw[ctCoral,dashed,line width=1pt,fill=ctCoral!5,fill opacity=.45]
+      ($(b)+(-1.14,-.46)$) rectangle ($(b)+(1.14,.46)$);
+
+    \draw[archSteel,densely dotted,line width=.8pt] (gt) circle[radius=.5*\unitsPerMeter cm];
+    \draw[preaction={draw=white,line width=1.5pt,opacity=.9},archInk!80,line width=.65pt,-{Stealth[length=4pt]}] (.60,0) -- (7.72,0);
+    \node[anchor=south east,text=ctSlate] at (7.80,.03) {Ray};
+    \node[callout,anchor=east,text=archSteel!92] (rad) at (1.63,1.38) {0.5\,m radius};
+    \draw[archSteel!85,line width=.55pt] (rad.south east) -- ($(gt)+(135:.5*\unitsPerMeter)$);
+
+    \draw[leader,preaction={draw=white,line width=1.4pt}] (gt) -- (2.60,-.78) -- (2.22,-.78);
+    \node[callout,anchor=north,text=archInk] at (2.69,-.81) {True center};
+    \draw[ctTeal,line width=.8pt,preaction={draw=white,line width=1.6pt}] (a) -- ++(0,.86) -- (5.354,.86);
+    \draw[ctCoral,line width=.8pt] (b) -- ++(0,-.86) -- ++(.29,0);
+    \filldraw[fill=archInk,draw=white,line width=.45pt] (gt) circle (1.7pt);
+    \filldraw[fill=ctTeal,draw=white,line width=.45pt] (a) circle (1.95pt);
+    \filldraw[fill=ctCoral,draw=white,line width=.45pt] (b) ++(-.08,-.08) rectangle ++(.16,.16);
+
+    \node[callout,anchor=west,text=ctTeal] at (4.53,1.10)
+      {\textbf{A}\quad 0.05\,m error\quad score 0.48};
+    \node[callout,anchor=west,text=ctCoral] at (4.53,-1.10)
+      {\textbf{B}\quad 0.67\,m error\quad score 0.56};
+  \end{tikzpicture}
+  \endgroup
+  \par\smallskip
+  \begingroup
+  \footnotesize
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lcccc@{}}
+    \toprule
+    \multicolumn{5}{c}{\textbf{Training targets with both boxes present}} \\
+    Visit order & 0.5\,m & 1\,m & 2\,m & 4\,m \\
+    \midrule
+    B then A & \textcolor{ctTeal}{A} & \textcolor{ctCoral}{B} & \textcolor{ctCoral}{B} & \textcolor{ctCoral}{B} \\
+    A then B & \textcolor{ctTeal}{A} & \textcolor{ctTeal}{A} & \textcolor{ctTeal}{A} & \textcolor{ctTeal}{A} \\
+    \bottomrule
+  \end{tabular*}
+  \endgroup
+  \caption{\textbf{Which box matches the car?}
+    Only A matches at 0.5\,m. At 1, 2 and 4\,m, the first box visited wins.
+    Center errors and the radius are to scale.}
+  \label{fig:selection}
+\end{figure}

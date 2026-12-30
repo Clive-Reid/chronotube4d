@@ -1,0 +1,51 @@
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{\nusc detection test-server scores on 6,008 frames.}
+    Detector fit gives the split used to train the neural network.
+    Among our 700-scene results, $^\ddagger$ marks calibration on predictions from 104 training scenes and 150 validation scenes, with validation samples weighted twice.
+    At $512\times1408$, \texttt{Raw} and the calibrated systems use different detector weights.
+    The separate 850-scene model uses unlabeled test location frequencies during selection (Supplement~\S D).
+    Our streams are causal but can use more history than the detection challenge allows~\cite{nuscenesprotocol}.
+    RayDN errors follow~\cite{ye2026pqr3d}.
+    Dashes indicate unavailable details.
+    Bold marks the best reported metric in each multi-row block.}
+  \label{tab:nuscenes_test}
+  \scriptsize
+  \setlength{\tabcolsep}{1.8pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lllllrrrrrrrr@{}}
+    \toprule
+    Method & Backbone & Detector fit & Size & Mode & GMACs & mAP & NDS & mATE & mASE & mAOE & mAVE & mAAE \\
+    \midrule
+    \multicolumn{13}{@{}l}{\emph{Published compact/mid-tier reference models and our 700-scene YOLO26l detectors}} \\
+    PETRv2~\cite{liu2023petrv2} & V2-99 & -- & -- & -- & -- & 50.6 & 59.2 & 0.536 & 0.243 & 0.359 & 0.349 & 0.120 \\
+    HoP-BEVFormer~\cite{zong2023hop} & V2-99 & -- & $640\times1600$ & -- & -- & 51.7 & 60.3 & 0.501 & 0.245 & 0.346 & 0.362 & \textbf{0.105} \\
+    SOLOFusion~\cite{park2023solofusion} & ConvNeXt-B & -- & $640\times1600$ & -- & -- & 54.0 & 61.9 & 0.453 & 0.257 & 0.376 & 0.276 & 0.148 \\
+    FB-BEV~\cite{li2023fbbev} & V2-99 & -- & $640\times1600$ & -- & -- & 53.7 & 62.4 & 0.439 & 0.250 & 0.358 & 0.270 & 0.128 \\
+    SparseBEV~\cite{liu2023sparsebev} & V2-99 & \texttt{train+val} & $640\times1600$ & -- & -- & 54.3 & 62.7 & 0.502 & 0.244 & 0.324 & 0.251 & 0.126 \\
+    StreamPETR~\cite{wang2023streampetr} & V2-99 & -- & $640\times1600$ & -- & -- & 55.0 & 63.6 & 0.479 & 0.239 & 0.317 & 0.241 & 0.119 \\
+    Sparse4Dv2~\cite{lin2023sparse4dv2} & V2-99 & -- & $640\times1600$ & -- & -- & 55.7 & 63.8 & 0.462 & 0.238 & 0.328 & 0.264 & 0.115 \\
+    Sparse4Dv3~\cite{lin2023sparse4dv3} & V2-99 & -- & $640\times1600$ & -- & -- & 57.0 & 65.6 & 0.412 & 0.236 & \textbf{0.312} & \textbf{0.210} & 0.117 \\
+    GeoBEV~\cite{zhang2024geobev} & V2-99 & -- & $640\times1600$ & -- & -- & \textbf{57.9} & \textbf{66.2} & \textbf{0.369} & \textbf{0.234} & 0.323 & 0.229 & 0.120 \\
+    \textbf{\methodname} & YOLO26l & \texttt{train} (700) & $256\times704$ & \texttt{Raw} & 158.3 & 52.15 & 61.69 & 0.451 & 0.249 & 0.370 & 0.253 & 0.116 \\
+    \textbf{\methodname} & YOLO26l & \texttt{train} (700) & $256\times704$ & \texttt{PP} & 158.3 & 52.42 & 61.55 & 0.463 & 0.252 & 0.376 & 0.257 & 0.118 \\
+    \textbf{\methodname} & YOLO26l & \texttt{train} (700) & $256\times704$ & \texttt{PP+TTA} & $2\times158.3$ & 53.31 & 62.10 & 0.458 & 0.251 & 0.378 & 0.251 & 0.118 \\
+    \textbf{\methodname} & YOLO26l & \texttt{train} (700) & $288\times768$ & \texttt{Raw} & 189.1 & 52.78 & 62.25 & 0.443 & 0.249 & 0.367 & 0.245 & 0.111 \\
+    \textbf{\methodname} & YOLO26l & \texttt{train} (700)$^\ddagger$ & $288\times768$ & \texttt{PP} & 189.1 & 54.15 & 62.66 & 0.453 & 0.251 & 0.381 & 0.241 & 0.116 \\
+    \textbf{\methodname} & YOLO26l & \texttt{train} (700)$^\ddagger$ & $288\times768$ & \texttt{PP+TTA} & $2\times189.1$ & 55.00 & 63.17 & 0.448 & 0.249 & 0.381 & 0.238 & 0.117 \\
+    \textbf{\methodname} & YOLO26l & \texttt{train} (700) & $512\times1408$ & \texttt{Raw} & 522.0 & 54.14 & 62.80 & 0.445 & 0.248 & 0.391 & 0.228 & 0.116 \\
+    \textbf{\methodname} & YOLO26l & \texttt{train} (700)$^\ddagger$ & $512\times1408$ & \texttt{PP} & 522.0 & 56.20 & 63.54 & 0.451 & 0.249 & 0.401 & 0.233 & 0.121 \\
+    \textbf{\methodname} & YOLO26l & \texttt{train} (700)$^\ddagger$ & $512\times1408$ & \texttt{PP+TTA} & $2\times522.0$ & 57.10 & 64.24 & 0.445 & 0.249 & 0.388 & 0.228 & 0.121 \\
+    \midrule
+    \multicolumn{13}{@{}l}{\emph{Large-backbone models}} \\
+    StreamPETR~\cite{wang2023streampetr} & ViT-L & -- & $800\times1600$ & -- & -- & 62.0 & 67.6 & 0.470 & 0.241 & \textbf{0.258} & 0.236 & 0.134 \\
+    RayDN~\cite{liu2024raydn} & ViT-L & -- & $800\times1600$ & -- & -- & 63.1 & 68.6 & 0.437 & \textbf{0.235} & 0.283 & 0.220 & \textbf{0.120} \\
+    Far3D~\cite{jiang2024far3d} & ViT-L & -- & $1536\times1536$ & -- & -- & \textbf{63.5} & 68.7 & 0.432 & 0.237 & 0.278 & 0.227 & 0.130 \\
+    Sparse4Dv3~\cite{lin2023sparse4dv3} & EVA02-L & -- & $640\times1600$ & -- & -- & 63.0 & \textbf{69.4} & \textbf{0.379} & -- & 0.281 & \textbf{0.184} & -- \\
+    \textbf{\methodname (SWA)} & ViT-L & \texttt{train} (700) & $448\times1344$ & \texttt{Raw} & -- & 59.46 & 66.43 & 0.422 & 0.247 & 0.291 & 0.245 & 0.126 \\
+    \textbf{\methodname (SWA)} & ViT-L & \texttt{train} (700) & $448\times1344$ & \texttt{PP} & -- & 59.52 & 66.56 & 0.418 & 0.246 & 0.285 & 0.245 & 0.126 \\
+    \midrule
+    \multicolumn{13}{@{}l}{\emph{Separate protocol with unlabeled test location frequencies used for selection}} \\
+    \textbf{\methodname} & ViT-L & \texttt{train+val} (850) & $640\times1600$ & \texttt{PP+TTA} & -- & 62.83 & 68.08 & 0.424 & 0.248 & 0.305 & 0.227 & 0.129 \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}

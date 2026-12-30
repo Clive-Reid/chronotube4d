@@ -1,0 +1,184 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\input{tables/tab_ablations}
+\input{figures/fig4_classes}
+
+\paragraph{Evaluation.}
+We use the \nusc~\cite{caesar2020nuscenes} training split (700 scenes), validation split (150 scenes, 6,019 keyframes) and detection test server (150 scenes, 6,008 keyframes).
+For detection we report mean average precision (mAP), the \nusc detection score (NDS) and its five true-positive errors.
+For tracking we report average multi-object tracking accuracy (AMOTA), identity switches (IDS) and related metrics.
+We express AP, NDS, AMOTA and MOTA on a 0--100 scale and their differences in percentage points.
+
+\input{tables/tab_nuscenes_det}
+
+\paragraph{Temporal scope.}
+At inference our detector uses six cameras, with no LiDAR, HD maps or future sweeps.
+It can reuse image features and ego poses from several seconds of history.
+The \nusc detection challenge specifies approximately 0.5\,s of past sensor data and poses~\cite{nuscenesprotocol}.
+We therefore distinguish the test-server scores of this online detector from eligibility for a challenge ranking.
+
+\subsection{Controlled comparisons}
+\label{sec:exp_ablation}
+
+\paragraph{What does the match score add?}
+We fine-tune a $256\times768$ YOLO26l detector at $288\times768$.
+At epochs 6 and 12 of this run we cache all 576 queries per validation frame.
+For each checkpoint, we evaluate the same candidates twice, toggling only $\bar p_{ic}^{0.45}$ in both decisions of \cref{eq:admit}.
+The coordinates, quality scores $Q$ and Gaussian ranking scores $G$ remain fixed.
+Both settings inherit the same training, including the duplicate penalties and match-head supervision.
+
+The learned score improves mAP by 1.11 and 1.10 points and NDS by 0.56 and 0.54 points (\cref{tab:ablations}A).
+Pedestrians and motorcycles benefit most (\cref{fig:classgain}).
+Pedestrian AP rises by 4.34 and 3.86 points, and motorcycle AP by 1.77 and 1.60.
+Even excluding pedestrians, the other nine classes gain 0.75 and 0.80 points on average.
+Trailer AP falls by 0.18 points at epoch 6, while all ten classes improve at epoch 12 (Supplement Table~S2).
+
+At epoch 12, mean translation error among matched detections rounds to 0.508\,m in both settings and mean velocity error rises from 0.204 to 0.207\,m/s.
+The same box coordinates can therefore yield higher AP with little change in average localization error.
+The score can affect admission, ordering and which box survives suppression.
+These results measure their joint effect at two checkpoints of one run. They leave run-to-run variability open.
+
+\paragraph{Does calibration still help after selection?}
+We keep the neural match score active and fit a separate tree-based calibrator on training scenes.
+At fixed admission, it can change the order of the 300 pairs and the outcome of suppression, but cannot recover a pair outside this set.
+It adds a further 1.415 and 1.129 mAP at epochs 6 and 12 (Supplement Table~S3).
+This gives a second way to improve detection when post-processing is available.
+
+A separate search over a wider pool of 900 pairs also selects the neural score at both checkpoints.
+With these calibrated scores fixed, passing 500 pairs to NMS instead of 300 gains about 0.10 mAP at each checkpoint but costs about 0.06 NDS.
+Supplement~\S D distinguishes these changes in the output budget from changes in how the calibrator is trained.
+
+\paragraph{Can a different suppression region resolve duplicates?}
+A ray-aligned ellipse can group two boxes at different depths.
+Their scores still determine which one wins.
+We held scores fixed on the $256\times768$ detector and swept elliptical regions over all 6,019 validation frames.
+A fast evaluator gave 47.084 mAP for circular suppression and 46.392--47.005 for the ellipses.
+Even the best ellipse trailed the circle by 0.079 points.
+The standard evaluator gave 46.79 for the circular baseline, so we report this diagnostic separately from \cref{tab:ablations}.
+
+\paragraph{Track priority at fixed weights.}
+\Cref{tab:ablations}B changes how the detector prioritizes active tracks and retains temporarily unobserved queries at fixed weights.
+This requires no retraining or additional learned layers.
+All four configurations improve, by 0.25--0.80 mAP and 0.13--0.57 NDS.
+The largest mAP gain occurs at $256\times704$, where YOLO26l rises from 49.68 to 50.48.
+Here the memory policy can alter the candidates themselves in subsequent sweeps.
+
+\subsection{Detection on \nusc validation}
+\label{sec:exp_det}
+
+\paragraph{Training.}
+We fit the detectors in \cref{tab:nuscenes_det} on the 700 training scenes.
+YOLO26~\cite{jocher2026yolo} starts from COCO weights and receives additional supervision from ViT-L and multi-sweep LiDAR teachers (\cref{sec:training}).
+We initialize ViT-L~\cite{dosovitskiy2021vit} from Depth Anything V2~\cite{yang2024depthanythingv2}.
+The table identifies stochastic weight averaging (SWA)~\cite{izmailov2018swa} and blends across training stages.
+The published systems differ in pretraining, supervision and temporal history.
+
+\paragraph{Inference and compute.}
+\texttt{Raw} uses a single neural pass, the two scores in \cref{eq:admit} and circular NMS.
+\texttt{PP} uses one pass with a wider pool of 900 pairs, configurable score thresholds, optional calibration and optional box fusion.
+\texttt{PP+TTA} adds a second causal stream of horizontally flipped images.
+We estimate neural multiply--adds per sweep for six current views with cached history.
+The counts exclude host-side calibration, fusion and NMS.
+They do not measure latency (Supplement~\S E).
+
+\paragraph{Single-pass models at low resolution.}
+YOLO26m reaches 46.97 mAP and 57.72 NDS at 136.0\,GMACs.
+At $256\times704$, YOLO26l reaches 50.48 mAP and 60.47 NDS at 158.3\,GMACs.
+Among the ResNet-50 references at this resolution, GeoBEV scores highest at 47.9/57.5, followed in mAP by RayDN (46.9/56.3) and Sparse4Dv3 (46.9/56.1).
+This puts YOLO26l ahead of GeoBEV by 2.58 mAP and 2.97 NDS.
+Mean orientation error is 0.307\,rad for YOLO26l and 0.438\,rad for GeoBEV.
+GeoBEV has lower translation error (0.496 versus 0.511\,m).
+At $288\times768$, blended YOLO26l with track priority reaches 51.02/60.89 at 189.1\,GMACs.
+
+\input{tables/tab_nuscenes_test}
+
+\paragraph{Higher resolution and larger backbones.}
+At $512\times1408$, the YOLO26l temporal fine-tune reaches 53.02/62.25 at 522\,GMACs.
+This exceeds the ResNet-101 results of StreamPETR (50.4/59.2), Far3D (51.0/59.4), RayDN (51.8/60.4) and GeoBEV (52.6/61.5).
+Sparse4Dv3 with ResNet-101 scores 53.7/62.3 at an estimated 950\,GMACs.
+With ViT-L, \texttt{Raw} reaches 59.00/65.62 at $448\times1344$ before coasting.
+An eight-epoch fine-tune at $640\times1600$ from a separate weight average reaches 59.46/65.84.
+
+\paragraph{Post-processing with matched checkpoints.}
+The validation post-processing runs use the standard-memory checkpoints of \cref{tab:ablations}B.
+At $288\times768$ the same weight blend gives 50.31/60.32 in \texttt{Raw}, 51.41/60.72 in \texttt{PP} and 52.11/61.13 in \texttt{PP+TTA}.
+At $512\times1408$ the corresponding scores are 51.78/61.34, 52.92/61.61 and 53.77/62.37.
+Thus the two-stream system gains 1.99 mAP over its own single-pass baseline at twice the neural cost.
+The 53.02/62.25 detector above uses a different fine-tuning stage.
+
+\subsection{Detection on the \nusc test server}
+\label{sec:exp_test}
+
+\paragraph{Detectors fitted on 700 scenes.}
+\Cref{tab:nuscenes_test} separates the data used for detector weights from those used to calibrate scores.
+Without a tree calibrator, single-pass YOLO26l reaches 52.15/61.69 at $256\times704$, 52.78/62.25 at $288\times768$ and 54.14/62.80 at $512\times1408$.
+The last result exceeds SOLOFusion with ConvNeXt-B (54.0/61.9) by 0.14 mAP and 0.90 NDS.
+
+At $256\times704$, uncalibrated \texttt{PP} gives 52.42/61.55 at the same 158.3\,GMACs as \texttt{Raw}.
+The second stream raises the result to 53.31/62.10 at 316.6\,GMACs.
+The configurations also differ in admission, fusion settings and output caps (Supplement~\S D).
+
+ViT-L at $448\times1344$ reaches 59.46/66.43 in \texttt{Raw} and 59.52/66.56 in uncalibrated \texttt{PP}.
+The single-pass result exceeds the best listed VoV-99 result, GeoBEV at $640\times1600$ (57.9/66.2), by 1.56 mAP and 0.23 NDS.
+The listed ViT-L and EVA02-L references at larger input sizes score higher on both metrics.
+
+\paragraph{Additional calibration with validation labels.}
+For the $288\times768$ and $512\times1408$ post-processed results, we select a calibrator by five-fold validation and refit it on predictions from 104 training scenes and all 150 validation scenes.
+The detector weights still use 700 training scenes.
+At $288\times768$, \texttt{PP} and \texttt{PP+TTA} reach 54.15/62.66 and 55.00/63.17.
+At $512\times1408$, they reach 56.20/63.54 and 57.10/64.24.
+The latter exceeds both StreamPETR (55.0/63.6) and Sparse4Dv2 (55.7/63.8) with VoV-99.
+At this resolution we also change the detector weight blend between the \texttt{Raw} and calibrated submissions.
+
+\paragraph{Separate 850-scene experiment.}
+Before fine-tuning on all 850 training and validation scenes, we used aggregate location frequencies from the unlabeled test split to select initial weights and post-processing settings.
+Location-reweighted validation mAP contributed 30\% of the mAP term in that objective (Supplement~\S D).
+We report this protocol separately because selection uses information about the test distribution.
+At $640\times1600$ the resulting ViT-L model reaches 62.83/68.08 with \texttt{PP+TTA}.
+For context, StreamPETR with ViT-L reports 62.0/67.6 and RayDN with ViT-L reports 63.1/68.6.
+
+\subsection{Online 3D multi-object tracking}
+\label{sec:exp_track}
+
+\paragraph{Tracking with the same detector weights.}
+At $288\times768$, the standard YOLO26l memory bank and continuity checks give 43.08 AMOTA and 3,356 IDS at a reporting threshold of 0.12 (Supplement Table~S4).
+At 0.09, external online association gives 49.23 AMOTA and 927 IDS.
+At the same 0.09 threshold, the detector reaches 50.49 AMOTA and 653 IDS using track priority, seed masking, coasting and internal ID reassignment.
+The 80.5\% reduction in switches from the standard bank includes changes to memory, output filtering and the reporting threshold.
+
+\paragraph{Appearance and identity.}
+A system can switch identities less often even as AMOTA falls.
+For an intermediate ViT-L checkpoint, we held predictions, class thresholds and BEV NMS fixed.
+Both runs emitted 137,228 boxes.
+Enabling appearance-based relinking changed which tracks could be matched and the cost of a match.
+It reduced IDS from 848 to 813 while AMOTA fell from 58.64 to 58.14.
+
+\paragraph{Scaling online tracking.}
+With distance-adaptive memory and a 0.09 reporting threshold, YOLO26l reaches 50.55, 50.54 and 53.97 AMOTA at the three increasing resolutions in Supplement Table~S4.
+A separate three-run ViT-L weight average reaches 60.14 AMOTA, 0.941\,m AMOTP and 52.46 MOTA without an external tracker.
+Sparse4Dv3 with ResNet-101 reports 56.70 AMOTA, 1.027\,m AMOTP and 51.50 MOTA, with fewer ID switches (557 versus 939).
+
+\subsection{Supervised transfer to longer ranges}
+\label{sec:exp_longrange}
+
+Sparse queries let us extend the spatial domain without allocating a larger dense 3D grid.
+Decoder cost still depends on the number of queries and the features sampled per query.
+We initialize from \nusc, fine-tune on the target dataset and evaluate a single stream without fusion, calibration or augmentation (\cref{fig:transfer}, Supplement Table~S5).
+
+\input{figures/fig5_transfer}
+
+\paragraph{Argoverse~2 Sensor.}
+Across 26 classes and seven cameras, our models reach 15.8 mAP with YOLO26m, 21.3 with YOLO26l and 27.6 with ViT-L within 150\,m~\cite{wilson2021argoverse2}.
+The ViT-L configuration scores 19.7 CDS at $560\times896$.
+Far3D~\cite{jiang2024far3d} reports 24.4 mAP and 18.1 CDS with VoV-99 at $640\times960$, and 31.6 and 23.9 with ViT-L at $1536\times1536$.
+Our evaluation uses a 2\,Hz sample with the ground-height region-of-interest mask.
+Far3D describes 10\,Hz annotations, so evaluation frames may differ.
+
+\paragraph{TruckDrive.}
+We evaluate all 18,229 frames from 141 validation scenes with five cameras and seven highway classes~\cite{ghilotti2026truckdrive}.
+Over 0--250\,m, mAP rises from 17.39 with YOLO26m to 29.96 with YOLO26l and 33.29 with ViT-L.
+The range breakdown shows where ViT-L gains over YOLO26l.
+It leads by 6.63 points up to 50\,m and 2.55 points from 50 to 150\,m.
+Beyond 150\,m the order reverses.
+YOLO26l reaches 3.32 mAP and ViT-L reaches 2.26, leaving substantial room for improvement at the longest distances.

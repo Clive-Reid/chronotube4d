@@ -1,0 +1,245 @@
+\section{ChronoTube-4D}
+\label{sec:method}
+
+\methodname takes calibrated surround images, exposure timestamps and ego poses.
+At each sweep it updates a sparse set of 3D queries~\cite{wang2023streampetr,lin2023sparse4dv3}.
+Each query has a feature $\mathbf q_i\in\mathbb R^{256}$ and an 11-dimensional box state.
+A single-frame decoder layer initializes fresh queries.
+Five joint layers refine these queries alongside persistent queries from previous sweeps.
+The final head compares candidates before admission to a limited output set (\cref{fig:arch}).
+Inference uses neither future sweeps nor a dense 3D voxel grid.
+
+\subsection{Sampling a moving object}
+\label{sec:sampling}
+
+\paragraph{Initializing queries.}
+We downweight nonmaxima within $3\times3$ neighborhoods on the stride-8 feature map $P_3$ and a band of the stride-4 map $P_2$.
+For each selected $P_3$ location we unproject two hypotheses along its viewing ray.
+The first adds a predicted thickness to a focal-length-adjusted surface depth.
+The second places a gated hypothesis farther away, allowing a seed behind a potential occluder.
+The $P_2$ branch generates only the first hypothesis.
+A small set of static anchors supplements the image seeds.
+
+For the $288\times768$ YOLO26l model, each camera contributes 42 locations on $P_3$ and 16 on $P_2$.
+With six cameras and 96 static anchors this gives $6(2\cdot42+16)+96=696$ initial candidates.
+After layer~0 we retain 192 fresh queries and combine them with 384 persistent slots.
+The compact models thus use $N=576$ joint queries.
+The $512\times1408$ and ViT-L models use $N=900$ (300 fresh and 600 persistent).
+
+\paragraph{State and planar yaw continuity.}
+A car's outline can reveal its axis even when the front and rear are hard to distinguish.
+We encode the axis by $(\sin 2\theta_i,\cos 2\theta_i)$ and its polarity by a logit $\ell_i$.
+Together with the center $\mathbf p_i$, three log dimensions and planar velocity $\mathbf v_i$, these give the 11 state variables.
+The canonical angle $\theta_i\in(-\pi/2,\pi/2]$ defines an axis vector $\mathbf e_i=(\cos\theta_i,\sin\theta_i)^\top$.
+The directed heading is $\mathbf h_i=\operatorname{sgn}_{+}(\ell_i)\mathbf e_i$, with $\operatorname{sgn}_{+}(0)=+1$.
+
+We express positions and world velocities in the reference LiDAR coordinate frame at sweep time $t$.
+A stationary object has zero velocity.
+Between sweeps we advance the center under constant velocity and use ego motion to transform it to the new frame.
+This transformation can reverse the canonical axis vector.
+For example, a heading rotating from $70^\circ$ to $110^\circ$ ends with a canonical angle of $-70^\circ$.
+Keeping the old polarity would turn the box around.
+
+For a planar rotation $R\in\so{2}$ we rotate the full heading $\mathbf h'_i=R\mathbf h_i$ and decode the new canonical axis $\mathbf e'_i$.
+We update the polarity by
+\begin{equation}
+  \ell'_i=\operatorname{sgn}_{+}\!\big((\mathbf h'_i)^\top\mathbf e'_i\big)
+          \operatorname{clip}(|\ell_i|,0.05,10).
+  \label{eq:yaw_update}
+\end{equation}
+Since $\mathbf e'_i$ is parallel or antiparallel to $\mathbf h'_i$, the sign change exactly cancels an axis reversal at $\pm\pi/2$ (Supplement~\S A).
+
+\paragraph{Exposure compensation.}
+The calibrated projection $\Pi_v$ includes the ego pose at camera exposure time $t_v$.
+It already accounts for ego motion between $t$ and $t_v$.
+To account for target motion we sample the current image pyramid at
+\begin{equation}
+  \mathbf u_{ipv}=\Pi_v\!\left(\mathbf x_{ip}+
+    (t_v-t)[\tilde{\mathbf v}_i^\top,0]^\top\right).
+  \label{eq:projection}
+\end{equation}
+Here $\mathbf x_{ip}$ is a box keypoint and $\tilde{\mathbf v}_i$ equals the predicted velocity in the forward pass, with its gradient scaled by one half.
+The compact model uses 21 current keypoints, comprising seven canonical points, eight near the corners and six learned offsets.
+Causality is defined by sweep.
+Exposures can fall on either side of $t$, and the detector waits for the last view of that sweep.
+
+\paragraph{Historical features.}
+We cache image pyramids and retrieve observations by elapsed time, with target lags of 0.5, 1, 1.5, 2.2, 3 and 4\,s in the compact configuration.
+The available lags depend on the capture rate, buffer size and time since scene start.
+We sample previous images using the query motion and the corresponding camera and ego transforms.
+
+\subsection{Refining depth along a ray}
+\label{sec:depth}
+
+\input{figures/fig3_geometry}
+
+When the vehicle and target are stationary, temporal motion supplies no parallax.
+Overlapping cameras can still provide a spatial baseline (\cref{fig:stereo}).
+Layers 3--5 use this baseline to predict a correction in horizontal meters, the units used for center matching.
+
+\paragraph{Reference ray.}
+We rank views in which the box center projects inside the image by distance from the nearest image border in normalized coordinates.
+Let $v_1$ be the most central view and $\mathbf o_{v_1}$ its optical center.
+The ray to the exposure-adjusted center and its horizontal length are
+\begin{equation}
+\begin{aligned}
+  \mathbf r_i&=\mathbf p_i+(t_{v_1}-t)[\mathbf v_i^\top,0]^\top-\mathbf o_{v_1},\\
+  R_i&=\|\mathbf r_{i,xy}\|_2,\qquad
+  \tilde{\mathbf r}_i=\mathbf r_i/R_i.
+\end{aligned}
+\label{eq:hnorm_ray}
+\end{equation}
+We apply the correction only when the center is visible, the ray is finite and $R_i>0.5$\,m.
+Otherwise its displacement is zero.
+For valid rays, moving along $\tilde{\mathbf r}_i$ by one unit changes horizontal position by one meter before spatial clipping.
+
+\paragraph{Cross-view evidence.}
+If a second view $v_2$ is available, we compare the first 64 channels of $P_3$ at the center in $v_1$ with features at seven projected positions in $v_2$.
+The reference-time sample points are
+\begin{equation}
+\begin{aligned}
+ \mathbf x_{ik}&=\mathbf p_i+a_i\tau_k\tilde{\mathbf r}_i,\qquad
+ a_i=\operatorname{clip}(0.06 R_i,0.4,3.0),\\
+ \tau_k&\in\{0,\pm0.225,\pm0.5,\pm1\}.
+\end{aligned}
+\label{eq:taps}
+\end{equation}
+We project each point at $t_{v_2}$ using \cref{eq:projection} and bilinearly sample normalized descriptors to compute cosine similarities $c_{ik}$.
+Invalid samples receive zero.
+With a single visible view all seven similarities and the overlap flag are zero, leaving the query and range available for monocular correction.
+
+\paragraph{Displacement.}
+A two-layer perceptron receives $\mathbf q_i$, the seven similarities, the overlap flag and $\operatorname{clip}(R_i/60,0,5)$.
+It predicts softmax probabilities $\pi_{ij}$ over 17 displacements $b_j=j/2$\,m, $j=-8,\ldots,8$.
+For a valid ray the update is
+\begin{equation}
+\begin{aligned}
+  \Delta r_i&=\sum_{j=1}^8(\pi_{ij}-\pi_{i,-j})\,b_j,\\
+  \mathbf p'_i&=\operatorname{clip}_{\mathcal B}
+       (\mathbf p_i+\Delta r_i\tilde{\mathbf r}_i),
+\end{aligned}
+\label{eq:depth}
+\end{equation}
+where $\mathcal B$ is the configured spatial domain.
+The last linear layer starts at zero, so opposite bins cancel at initialization.
+Training uses the horizontal projection of the ground-truth residual onto the ray (Supplement~\S B).
+
+\subsection{Ranking boxes before selection}
+\label{sec:ranking}
+
+\paragraph{Candidate scores.}
+Once the decoder fixes the box coordinates, two decisions remain.
+Which query--class pairs enter the limited candidate set, and in what order should they compete during suppression?
+We first define the score used to train the match head, then give the two inference scores in \cref{eq:admit}.
+Let $p_{ic}$ be the sigmoid classification score for query $i$ and class $c$, and $Q_i$ the mean of four sigmoid localization-quality scores.
+The base score for training the ranking head is
+\begin{equation}
+  s^0_{ic}=p_{ic}Q_i^{0.55}.
+  \label{eq:base}
+\end{equation}
+The head receives $\mathbf q_i$ and a detached 22-dimensional descriptor $\mathbf g_i$.
+It summarizes class confidence, size, range, relative yaw, motion, distances to competing same-class boxes, local score peaks and evidence of a higher-scoring box closer to the ego vehicle along the same direction (Supplement~\S C).
+Two linear layers with a 128-dimensional hidden layer predict logits $o_{icr}$ for each class and radius $r\in\mathcal R=\{0.5,1,2,4\}$\,m.
+We form
+\begin{equation}
+\begin{aligned}
+  \bar p_{ic}&=\max\!\left(10^{-5},\tfrac14
+                 \sum_{r\in\mathcal R}\sigma(o_{icr})\right),\\
+  s_{ic}&=s^0_{ic}\bar p_{ic}^{\,0.45}.
+\end{aligned}
+  \label{eq:score}
+\end{equation}
+With a zero-initialized output layer every pair starts with the same multiplier, preserving the initial ordering.
+The two linear layers cost 0.0234\,GMACs at $N=576$ and 0.0366\,GMACs at $N=900$.
+Constructing the neighborhood descriptors separately requires pairwise distances and directional similarities, which scale quadratically with $N$ (Supplement~\S E).
+
+\paragraph{Order-dependent targets.}
+For each class and radius separately, we traverse all queries in descending order of detached $s_{ic}$.
+A query gets a positive target if it can claim a remaining ground truth of this class at horizontal distance strictly less than $r$.
+It claims the closest such object.
+All other targets are zero.
+
+Consider the isolated pair in \cref{fig:selection}, using 0.48 and 0.56 as base scores.
+When B is visited first, the mean targets for A and B are $1/4$ and $3/4$.
+For positive base scores, A overtakes B in \cref{eq:score} exactly when
+\begin{equation}
+ \frac{\bar p_A}{\bar p_B}>
+ \left(\frac{s^0_B}{s^0_A}\right)^{1/0.45}\approx1.41.
+ \label{eq:swap}
+\end{equation}
+Even matching the current mean targets exactly would give a ratio of $1/3$.
+Visiting A first instead yields targets of one for A and zero for B.
+Greedy supervision therefore does not guarantee correction of a reversed pair.
+This example motivates a separate assignment-based training signal (\cref{sec:training}).
+
+\paragraph{Training the head.}
+We combine weighted binary cross-entropy with a pairwise term for each positive $i$ and up to 48 highest-scoring negatives $j$ for the same class and radius,
+\begin{equation}
+ \ell_{ijc}=\operatorname{softplus}\big(8(0.06-s_{ic}+s_{jc})\big).
+ \label{eq:pair}
+\end{equation}
+The loss weights are 1.20 for cross-entropy and 0.90 for the pairwise term.
+In the latter, $s^0$ is detached.
+Gradients flow through $\bar p$ to the match head and query features.
+
+\paragraph{Visibility and final ordering.}
+An optional branch estimates how much foreground geometry lies in front of a candidate.
+For the 256 queries with the highest peak classification scores, we construct three oriented surface Gaussians per query and lift 64 additional image locations per view.
+We compute front transmittance~\cite{kerbl20233dgs} in the primary view, excluding Gaussians $\mathcal G_i$ owned by query $i$,
+\begin{equation}
+  T_i=\prod_{g\notin\mathcal G_i\,:\,d_g<d_i-0.55\,\mathrm{m}}
+           (1-w_{ig}).
+  \label{eq:transmittance}
+\end{equation}
+Here $d$ denotes camera depth and $w_{ig}$ the projected opacity at the query pixel.
+A two-layer Transformer predicts $G_i$ from visibility, depth residuals and pairwise geometry.
+Its own Hungarian matches supervise ranking against hard negatives (Supplement~\S B).
+In the cached evaluation $G_i=0.5$ outside this subset.
+We set $G_i=1$ when the branch is absent.
+We disable the box residuals from this branch.
+Thus visibility can change the order of admitted boxes while the ray correction in \cref{eq:depth} changes their coordinates.
+
+\paragraph{Two decisions at inference.}
+The single-pass \texttt{Raw} protocol ranks all $N\times C$ query--class pairs, allowing one query to appear with several labels.
+It uses different scores for admission and final ordering,
+\begin{equation}
+\begin{aligned}
+  A_{ic}&=p_{ic}\bar p_{ic}^{\,0.45} &&\text{(admit 300)},\\
+  F_{ic}&=A_{ic}Q_i^{0.55}G_i^{0.45} &&\text{(resort)}.
+\end{aligned}
+\label{eq:admit}
+\end{equation}
+Per-class circular BEV NMS then uses $F$.
+Removing the match factor from both decisions gives the baseline in \cref{tab:ablations}.
+The threshold in \cref{eq:swap} uses the ratio of classification scores for admission and the ratio of $s^0 G^{0.45}$ for final ordering.
+A change in either decision can alter the evaluated detections.
+
+\subsection{Training signals and persistent identity}
+\label{sec:training}
+
+\paragraph{One-to-one assignment and duplicate penalties.}
+Each joint layer assigns queries to ground truth by Hungarian matching using classification, geometry, motion and available instance history.
+The compact detector trains the assigned query to outscore the strongest unmatched competitor within 2.5\,m of its predicted center.
+A ViT-L teacher supplies soft targets for YOLO26 students through a separate same-class Hungarian match within 2.2\,m of ground truth.
+For teacher-confirmed objects, layers 3--5 also penalize the strongest unmatched competitor within 2.5\,m of the ground-truth center.
+Both losses train classification and localization quality independently of the greedy traversal.
+
+\paragraph{Auxiliary supervision.}
+The \nusc models use projected LiDAR depth and surface-to-center thickness targets.
+A separate multi-sweep LiDAR pillar teacher supervises features and queries, including in the compact ranking experiment.
+A training-only world model predicts future occupancy and trajectories~\cite{li2025law}.
+These auxiliary tasks use training data and are removed at inference.
+Supplement~\S C gives the training recipe and details of the teacher losses.
+
+\paragraph{Persistent queries.}
+The detector chooses the queries to keep for the next sweep before applying the match head.
+The match score can therefore change the current detections while leaving the set of persistent queries unchanged.
+We compare a standard memory bank with a policy that prioritizes active tracks over nearby new proposals.
+A decayed previous confidence lets a temporarily unobserved track persist while its center advances under ego motion and estimated velocity.
+An optional seed mask downweights fresh proposals near active tracks.
+These operations introduce no learned layers, but changing the memory alters later queries and their boxes.
+For example, when a car reappears after an occlusion, a fresh proposal may localize it better than the extrapolated query.
+The modified bank uses gated Hungarian matching to transfer IDs from coasting tracks to compatible unassigned queries.
+An ID can therefore persist across changes of query slot.
+At the output, a suppressed query can also pass an ID to the winning box if the winner lacks one (Supplement~\S D).
+We compare these detector-managed IDs with an external online association step based on motion and an optional 64-dimensional identity embedding.

@@ -1,0 +1,24 @@
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Calibration and the number of candidates passed to NMS.}
+    The same two \nusc validation caches as in \cref{tab:perclass} retain the neural match factor throughout.
+    Pool is the number of query--class pairs scored by the calibrator.
+    Cap is the number retained after calibration and before circular NMS.
+    Each checkpoint has separate calibrators for the 300- and 900-pair pools.
+    The last two rows reuse identical calibrated scores within each checkpoint.
+    No row uses weighted box fusion or test-time augmentation.}
+  \label{tab:calibration}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}rrrrrrrrrr@{}}
+    \toprule
+    & & \multicolumn{4}{c}{6 epochs} & \multicolumn{4}{c}{12 epochs} \\
+    \cmidrule(lr){3-6}\cmidrule(lr){7-10}
+    Pool & Cap & mAP & NDS & mATE & mAVE & mAP & NDS & mATE & mAVE \\
+    \midrule
+    300 & 300 & 49.826 & 59.464 & 0.526 & 0.231 & 50.987 & 60.573 & 0.507 & 0.222 \\
+    900 & 300 & 49.859 & 59.497 & 0.525 & 0.229 & 50.980 & 60.591 & 0.506 & 0.220 \\
+    900 & 500 & 49.947 & 59.435 & 0.530 & 0.232 & 51.091 & 60.526 & 0.512 & 0.223 \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}

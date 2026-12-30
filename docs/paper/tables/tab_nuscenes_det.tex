@@ -1,0 +1,57 @@
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Camera-based 3D detection on \nusc validation.}
+    We train on 700 scenes and use LiDAR only for supervision.
+    IN-1K, nuImg, DAv2 and KD denote ImageNet-1K, nuImages, Depth Anything V2 and ViT-L distillation.
+    $^*$ marks additional perspective pretraining and class-balanced sampling or augmentation.
+    Epochs cover the listed stages, with $^\dagger$ denoting fine-tuning from a prior detector.
+    The \texttt{PP} and \texttt{PP+TTA} rows use the standard-memory references in \cref{tab:ablations}B.
+    The latter mode adds a second stream.
+    GMACs are per sweep, with analytical estimates for other methods ($\sim$, Supplement~\S E).
+    Dashes indicate unavailable or inapplicable entries.
+    Bold marks the best reported metric in each resolution or backbone group across modes.}
+  \label{tab:nuscenes_det}
+  \scriptsize
+  \setlength{\tabcolsep}{1.6pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llllrlrrrrrrrr@{}}
+    \toprule
+    Method & Backbone & Init./KD & Size & Ep. & Mode & GMACs & mAP & NDS & mATE & mASE & mAOE & mAVE & mAAE \\
+    \midrule
+    \multicolumn{14}{@{}l}{\emph{Low-resolution surround view ($256\times704$ to $288\times768$)}} \\
+    PETRv2~\cite{liu2023petrv2} & R50 & IN-1K & $256\times704$ & 24 & -- & $\sim\!145$ & 34.9 & 45.6 & 0.700 & 0.275 & 0.580 & 0.437 & 0.187 \\
+    SOLOFusion~\cite{park2023solofusion} & R50 & IN-1K & $256\times704$ & CBGS-eq & -- & $\sim\!200$ & 42.7 & 53.4 & 0.567 & 0.274 & 0.511 & 0.252 & 0.188 \\
+    StreamPETR~\cite{wang2023streampetr} & R50 & IN-1K & $256\times704$ & 60 & -- & $\sim\!125$ & 43.2 & 54.0 & 0.581 & 0.272 & 0.413 & 0.295 & 0.195 \\
+    SparseBEV~\cite{liu2023sparsebev} & R50 & nuImg & $256\times704$ & 36 & -- & $\sim\!195$ & 44.8 & 55.8 & 0.581 & 0.271 & 0.373 & 0.247 & 0.190 \\
+    RayDN~\cite{liu2024raydn} & R50 & nuImg & $256\times704$ & 60 & -- & $\sim\!110$ & 46.9 & 56.3 & 0.579 & 0.264 & 0.433 & 0.256 & 0.187 \\
+    Sparse4Dv3~\cite{lin2023sparse4dv3} & R50 & IN-1K & $256\times704$ & 100 & -- & $\sim\!180$ & 46.9 & 56.1 & 0.553 & 0.274 & 0.476 & 0.227 & 0.200 \\
+    GeoBEV~\cite{zhang2024geobev} & R50 & nuImg$^*$ & $256\times704$ & 20 & -- & $\sim\!490$ & 47.9 & 57.5 & 0.496 & 0.261 & 0.438 & 0.236 & 0.216 \\
+    \textbf{\methodname} & YOLO26m & COCO+KD & $288\times640$ & 24 & \texttt{Raw} & 136.0 & 46.65 & 57.50 & 0.552 & 0.267 & 0.360 & 0.227 & 0.178 \\
+    \textbf{\methodname (SWA)} & YOLO26m & COCO+KD & $288\times640$ & 24+6 & \texttt{Raw} & 136.0 & 46.97 & 57.72 & 0.551 & 0.267 & 0.360 & 0.226 & 0.173 \\
+    \textbf{\methodname (SWA)} & YOLO26l & COCO+KD & $256\times704$ & 36+6 & \texttt{Raw} & 158.3 & 50.48 & 60.47 & 0.511 & 0.264 & \textbf{0.307} & 0.220 & 0.175 \\
+    \textbf{\methodname (SWA)} & YOLO26l & COCO+KD & $288\times672$ & 36+6 & \texttt{Raw} & 168.4 & 50.46 & 60.46 & 0.505 & 0.261 & 0.320 & 0.220 & 0.172 \\
+    \textbf{\methodname} & YOLO26l & COCO+KD & $288\times768$ & +12$^\dagger$ & \texttt{Raw} & 189.1 & 49.86 & 60.03 & 0.508 & \textbf{0.260} & 0.335 & \textbf{0.207} & 0.180 \\
+    \textbf{\methodname} & YOLO26l & COCO+KD & $288\times768$ & blend & \texttt{Raw} & 189.1 & 51.02 & 60.89 & \textbf{0.490} & 0.263 & 0.316 & 0.220 & 0.173 \\
+    \textbf{\methodname} & YOLO26l & COCO+KD & $288\times768$ & blend & \texttt{PP} & 189.1 & 51.41 & 60.72 & 0.500 & 0.263 & 0.334 & 0.227 & 0.175 \\
+    \textbf{\methodname} & YOLO26l & COCO+KD & $288\times768$ & blend & \texttt{PP+TTA} & $2\times189.1$ & \textbf{52.11} & \textbf{61.13} & 0.501 & 0.262 & 0.338 & 0.221 & \textbf{0.170} \\
+    \midrule
+    \multicolumn{14}{@{}l}{\emph{High-resolution surround view ($512\times1408$)}} \\
+    SOLOFusion~\cite{park2023solofusion} & R101 & IN-1K & $512\times1408$ & CBGS-eq & -- & $\sim\!970\text{--}1120$ & 48.3 & 58.2 & 0.503 & 0.264 & 0.381 & 0.246 & 0.207 \\
+    Sparse4Dv2~\cite{lin2023sparse4dv2} & R101 & IN-1K & $512\times1408$ & 100 & -- & $\sim\!940$ & 48.5 & 58.0 & 0.555 & 0.272 & 0.367 & 0.256 & 0.182 \\
+    SparseBEV~\cite{liu2023sparsebev} & R101 & nuImg & $512\times1408$ & 24 & -- & $\sim\!1020$ & 50.1 & 59.2 & 0.562 & 0.265 & 0.321 & 0.243 & 0.195 \\
+    StreamPETR~\cite{wang2023streampetr} & R101 & nuImg & $512\times1408$ & 60 & -- & $\sim\!780$ & 50.4 & 59.2 & 0.569 & 0.262 & 0.315 & 0.257 & 0.199 \\
+    Far3D~\cite{jiang2024far3d} & R101 & nuImg & $512\times1408$ & 60 & -- & $\sim\!1050$ & 51.0 & 59.4 & 0.551 & 0.258 & 0.372 & 0.238 & 0.195 \\
+    RayDN~\cite{liu2024raydn} & R101 & nuImg & $512\times1408$ & 60 & -- & $\sim\!760$ & 51.8 & 60.4 & 0.541 & 0.260 & 0.315 & 0.236 & 0.200 \\
+    GeoBEV~\cite{zhang2024geobev} & R101 & nuImg$^*$ & $512\times1408$ & 20 & -- & $\sim\!1490$ & 52.6 & 61.5 & \textbf{0.458} & \textbf{0.254} & 0.318 & 0.238 & 0.207 \\
+    Sparse4Dv3~\cite{lin2023sparse4dv3} & R101 & nuImg & $512\times1408$ & 100 & -- & $\sim\!950$ & 53.7 & 62.3 & 0.511 & 0.255 & 0.306 & \textbf{0.194} & 0.192 \\
+    \textbf{\methodname (SWA)} & YOLO26l & COCO+KD & $512\times1408$ & 12+6 & \texttt{Raw} & 522 & 52.03 & 61.47 & 0.499 & 0.264 & 0.310 & 0.207 & 0.174 \\
+    \textbf{\methodname (SWA)} & YOLO26l & COCO+KD & $512\times1408$ & 12+12 & \texttt{Raw} & 522 & 52.13 & 61.63 & 0.506 & 0.261 & \textbf{0.293} & 0.217 & \textbf{0.166} \\
+    \textbf{\methodname (SWA)} & YOLO26l & COCO+KD & $512\times1408$ & +6$^\dagger$ & \texttt{Raw} & 522 & 53.02 & 62.25 & 0.493 & 0.260 & 0.302 & 0.199 & 0.171 \\
+    \textbf{\methodname (SWA)} & YOLO26l & COCO+KD & $512\times1408$ & 12+6 & \texttt{PP} & 522 & 52.92 & 61.61 & 0.507 & 0.265 & 0.315 & 0.225 & 0.172 \\
+    \textbf{\methodname (SWA)} & YOLO26l & COCO+KD & $512\times1408$ & 12+6 & \texttt{PP+TTA} & $2\times522$ & \textbf{53.77} & \textbf{62.37} & 0.498 & 0.263 & 0.303 & 0.219 & 0.169 \\
+    \midrule
+    \multicolumn{14}{@{}l}{\emph{ViT-L with two different initializations for the final stage (single-run \texttt{Raw})}} \\
+    \textbf{\methodname (SWA)} & ViT-L & DAv2 & $448\times1344$ & 24+6 & \texttt{Raw} & -- & 59.00 & 65.62 & \textbf{0.466} & 0.260 & \textbf{0.243} & \textbf{0.229} & \textbf{0.190} \\
+    \textbf{\methodname} & ViT-L & DAv2 & $640\times1600$ & +8$^\dagger$ & \texttt{Raw} & -- & \textbf{59.46} & \textbf{65.84} & 0.467 & \textbf{0.257} & 0.245 & 0.231 & \textbf{0.190} \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}

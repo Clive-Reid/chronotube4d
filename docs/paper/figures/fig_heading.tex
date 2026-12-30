@@ -1,0 +1,45 @@
+\begin{figure}[b]
+  \centering
+  \begingroup
+  \begin{tikzpicture}[x=1cm,y=1cm,line join=round,line cap=round,
+    font=\sffamily\footnotesize]
+    % For each panel: x shift, decoded heading angle, canonical axis angle, title, color.
+    \foreach \x/\hangle/\eangle/\name/\tone/\sublab in {
+      0/70/70/Input/archInk/$70^\circ$ ($\ell>0$),
+      2.80/-70/-70/Fixed sign/ctCoral/$-70^\circ$ (flipped),
+      5.60/110/-70/Updated sign/ctTeal/$110^\circ$ ($\ell'<0$)} {
+      \begin{scope}[shift={(\x,0)}]
+        % Shaded canonical half-plane theta_a in (-90, +90].
+        \fill[archIce!85] (0,-.94) arc (-90:90:.94) -- cycle;
+        \draw[ctSlate!35,line width=.4pt] (-.98,0) -- (.98,0);
+        \draw[archSteel!70,line width=.6pt] (0,-.98) -- (0,.98);
+        \draw[ctSlate!55,line width=.45pt] (0,0) circle (.94);
+
+        % Identical undirected horizontal box footprint at the target orientation.
+        \begin{scope}[rotate=\hangle]
+          \filldraw[fill=\tone!10,draw=\tone!55,line width=.55pt,rounded corners=.8pt]
+            (-.42,-.21) rectangle (.42,.21);
+        \end{scope}
+
+        % Undirected canonical axis (dashed) and canonical basis dot e' in the right half-plane.
+        \draw[archSteel,densely dashed,line width=.75pt] (\eangle:-.90) -- (\eangle:.90);
+        \filldraw[fill=archSteel,draw=white,line width=.4pt] (\eangle:.94) circle (1.5pt);
+
+        % Decoded physical heading h.
+        \draw[\tone,line width=1.25pt,-{Stealth[length=4.8pt]}] (0,0) -- (\hangle:.84);
+
+        \node[font=\sffamily\bfseries\footnotesize,text=archInk] at (0,1.28) {\name};
+        \node[font=\sffamily\scriptsize,text=\tone] at (0,-1.26) {\sublab};
+      \end{scope}
+    }
+    \node[font=\sffamily\scriptsize,text=archSteel!90!archInk] at (2.80,-1.64)
+      {Blue dots mark $\mathbf e$ (input) and $\mathbf e'$ (both outputs) in $(-90^\circ,90^\circ]$};
+  \end{tikzpicture}
+  \endgroup
+  \caption{\textbf{Rotating a heading by $+40^\circ$ across $+90^\circ$.}
+    The shaded half-plane defines the canonical axis direction.
+    After rotation, both boxes share the same footprint and canonical angle of $-70^\circ$.
+    Keeping the input polarity reverses the heading by $180^\circ$.
+    Since $(\mathbf h')^\top\mathbf e'=-1$, the polarity update gives $\ell'<0$ and recovers the correct heading of $110^\circ$.}
+  \label{fig:heading}
+\end{figure}

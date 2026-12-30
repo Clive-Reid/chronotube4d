@@ -1,0 +1,45 @@
+\begin{figure}[t]
+  \centering
+  \begingroup
+  \begin{tikzpicture}[x=32pt,y=12pt,font=\sffamily\footnotesize,
+    early/.style={draw=archInk,fill=white,line width=0.85pt},
+    late/.style={draw=ctTeal,fill=ctTeal,line width=0.45pt}]
+    \draw[early] (-1.09,11.45) circle[radius=1.95pt];
+    \node[anchor=west,inner xsep=5pt,text=archInk] at (-1.09,11.45) {6 epochs};
+    \draw[late] (1.72,11.45) ++(-1.9pt,-1.9pt) rectangle ++(3.8pt,3.8pt);
+    \node[anchor=west,inner xsep=5pt,text=archInk] at (1.72,11.45) {12 epochs};
+    \draw[ctSlate,line width=.55pt] (-2.76,10.75) -- (4.42,10.75);
+    \foreach \t in {0,1,2,3,4}{
+      \draw[ctSlate!22,line width=.4pt] (\t,.55) -- (\t,10.55);
+      \node[anchor=north,text=ctSlate,inner sep=2pt] at (\t,.45) {\t};
+    }
+    \draw[ctSlate,line width=.6pt] (0,.55) -- (0,10.55);
+    % Label, six-epoch change, twelve-epoch change. Source: Table S2.
+    \foreach \category/\six/\twelve [count=\idx from 1] in {
+      Pedestrian/4.34/3.86,
+      Motorcycle/1.77/1.60,
+      Traffic cone/1.25/1.14,
+      Barrier/1.09/1.15,
+      Bicycle/0.77/0.99,
+      Car/0.81/0.73,
+      Bus/0.71/0.69,
+      Truck/0.32/0.43,
+      Construction/0.25/0.22,
+      Trailer/-0.18/0.22}{
+      \pgfmathsetmacro{\yy}{11-\idx}
+      \node[anchor=east,inner xsep=0pt,text=archInk] at (-.47,\yy) {\category};
+      \draw[archInk!40,line width=.55pt] (0,{\yy+.19}) -- (\six,{\yy+.19});
+      \draw[ctTeal!46,line width=.55pt] (0,{\yy-.19}) -- (\twelve,{\yy-.19});
+      \draw[early] (\six,{\yy+.19}) circle[radius=1.95pt];
+      \draw[late] (\twelve,{\yy-.19}) ++(-1.9pt,-1.9pt) rectangle ++(3.8pt,3.8pt);
+    }
+    \draw[ctSlate,line width=.55pt] (-2.76,.55) -- (4.42,.55);
+    \node[text=ctSlate,inner sep=0pt] at (2,-.98) {Change in AP (percentage points)};
+  \end{tikzpicture}
+  \endgroup
+  \caption{\textbf{Which classes benefit from rescoring?}
+    Each marker shows AP with the match factor minus AP without it, using the same cached candidates.
+    Pedestrians gain the most at both checkpoints.
+    Trailer AP falls at epoch 6 and rises at epoch 12.}
+  \label{fig:classgain}
+\end{figure}
